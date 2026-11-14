@@ -7,9 +7,10 @@
 import { Events } from '../core/Events.js';
 
 export class InputController {
-  constructor(eventBus, canvas) {
+  constructor(eventBus, canvas, arena = null) {
     this.bus = eventBus;
     this.canvas = canvas;
+    this.arena = arena;
 
     this.keys = {
       up: false,
@@ -47,10 +48,21 @@ export class InputController {
 
     this.onMouseMove = (e) => {
       const rect = this.canvas.getBoundingClientRect();
-      const screenCenterX = rect.left + rect.width / 2;
-      const screenCenterY = rect.top + rect.height / 2;
-      const dx = e.clientX - screenCenterX;
-      const dy = e.clientY - screenCenterY;
+      let targetX = rect.left + rect.width / 2;
+      let targetY = rect.top + rect.height / 2;
+
+      if (this.arena && this.arena.player) {
+        const aWidth = 1920;
+        const aHeight = 1080;
+        const scale = Math.min(rect.width / aWidth, rect.height / aHeight);
+        const offsetX = rect.left + (rect.width - aWidth * scale) / 2;
+        const offsetY = rect.top + (rect.height - aHeight * scale) / 2;
+        targetX = offsetX + this.arena.player.x * scale;
+        targetY = offsetY + this.arena.player.y * scale;
+      }
+
+      const dx = e.clientX - targetX;
+      const dy = e.clientY - targetY;
 
       this.facingAngle = Math.atan2(dy, dx);
       this.bus.emit(Events.INPUT_MOVE, {

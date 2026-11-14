@@ -73,13 +73,22 @@ export class Arena {
 
   spawnPearls(count) {
     for (let i = 0; i < count; i++) {
+      const facing = Math.random() * Math.PI * 2;
+      const speed = 45 + Math.random() * 45;
       this.pearls.push({
-        id: `pearl-${this.nextEntityId++}`,
-        x: 60 + Math.random() * (this.width - 120),
-        y: 60 + Math.random() * (this.height - 120),
-        radius: 12,
+        id: `fish-${this.nextEntityId++}`,
+        x: 80 + Math.random() * (this.width - 160),
+        y: 80 + Math.random() * (this.height - 160),
+        vx: Math.cos(facing) * speed,
+        vy: Math.sin(facing) * speed,
+        facing,
+        speed,
+        turnTimer: 1 + Math.random() * 2,
+        wigglePhase: Math.random() * Math.PI * 2,
+        radius: 16,
         value: CONFIG.PEARL_SCORE_VALUE || 50,
-        healthValue: CONFIG.PEARL_HEALTH_VALUE || 10,
+        healthValue: CONFIG.PEARL_HEALTH_VALUE || 15,
+        species: i % 4,
       });
     }
   }
@@ -126,14 +135,53 @@ export class Arena {
       mermaid.step(dt);
     }
 
-    // 4. Resolve Combat (Knife Hits)
+    // 4. Update Swimming Fish (Hitpoints particles)
+    this.stepFish(dt);
+
+    // 5. Resolve Combat (Knife Hits)
     this.resolveCombat();
 
-    // 5. Collect Pearls
+    // 6. Collect Swimming Fish (Heal hitpoints)
     this.resolvePearls();
 
-    // 6. Respawn defeated AI mermaids to keep arena lively
+    // 7. Respawn defeated AI mermaids to keep arena lively
     this.replenishAi();
+  }
+
+  stepFish(dt) {
+    for (const fish of this.pearls) {
+      fish.turnTimer = (fish.turnTimer || 0) - dt;
+      if (fish.turnTimer <= 0) {
+        fish.turnTimer = 1.2 + Math.random() * 2.0;
+        fish.facing += (Math.random() - 0.5) * 1.1; // Smooth wandering
+      }
+
+      // Smooth turning away from 1080p boundaries
+      const margin = 80;
+      if (fish.x < margin && Math.cos(fish.facing) < 0) {
+        fish.facing = Math.PI - fish.facing + (Math.random() - 0.5) * 0.4;
+      } else if (fish.x > this.width - margin && Math.cos(fish.facing) > 0) {
+        fish.facing = Math.PI - fish.facing + (Math.random() - 0.5) * 0.4;
+      }
+      if (fish.y < margin && Math.sin(fish.facing) < 0) {
+        fish.facing = -fish.facing + (Math.random() - 0.5) * 0.4;
+      } else if (fish.y > this.height - margin && Math.sin(fish.facing) > 0) {
+        fish.facing = -fish.facing + (Math.random() - 0.5) * 0.4;
+      }
+
+      const spd = fish.speed || 55;
+      fish.vx = Math.cos(fish.facing) * spd;
+      fish.vy = Math.sin(fish.facing) * spd;
+
+      fish.x += fish.vx * dt;
+      fish.y += fish.vy * dt;
+
+      // Ensure fish stay bounded inside the 1080p box
+      fish.x = Math.max(fish.radius, Math.min(this.width - fish.radius, fish.x));
+      fish.y = Math.max(fish.radius, Math.min(this.height - fish.radius, fish.y));
+
+      fish.wigglePhase = (fish.wigglePhase || 0) + dt * 12;
+    }
   }
 
   resolveCombat() {
@@ -196,30 +244,45 @@ export class Arena {
   }
 
   resolvePearls() {
-    if (!this.player || !this.player.isAlive) return;
+    const eaters = [this.player, ...this.remotePlayers.values()].filter(p => p && p.isAlive);
+    if (eaters.length === 0) return;
 
     for (let i = this.pearls.length - 1; i >= 0; i--) {
-      const pearl = this.pearls[i];
-      const dist = Math.hypot(this.player.x - pearl.x, this.player.y - pearl.y);
-      if (dist <= this.player.radius + pearl.radius) {
-        this.player.heal(pearl.healthValue);
-        this.bus.emit(Events.PEARL_COLLECTED, {
-          id: pearl.id,
-          value: pearl.value,
-          x: pearl.x,
-          y: pearl.y,
-        });
+      const fish = this.pearls[i];
+      for (const eater of eaters) {
+        const dist = Math.hypot(eater.x - fish.x, eater.y - fish.y);
+        if (dist <= eater.radius + fish.radius) {
+          const healed = eater.heal(fish.healthValue);
+          this.bus.emit(Events.PEARL_COLLECTED, {
+            id: fish.id,
+            eaterId: eater.id,
+            value: fish.value,
+            healthHealed: healed,
+            x: fish.x,
+            y: fish.y,
+          });
 
-        // Respawn pearl in a fresh spot
-        this.pearls.splice(i, 1);
-        this.pearls.push({
-          id: `pearl-${this.nextEntityId++}`,
-          x: 60 + Math.random() * (this.width - 120),
-          y: 60 + Math.random() * (this.height - 120),
-          radius: 12,
-          value: CONFIG.PEARL_SCORE_VALUE || 50,
-          healthValue: CONFIG.PEARL_HEALTH_VALUE || 10,
-        });
+          // Respawn a new swimming fish in a fresh spot
+          this.pearls.splice(i, 1);
+          const facing = Math.random() * Math.PI * 2;
+          const speed = 45 + Math.random() * 45;
+          this.pearls.push({
+            id: `fish-${this.nextEntityId++}`,
+            x: 80 + Math.random() * (this.width - 160),
+            y: 80 + Math.random() * (this.height - 160),
+            vx: Math.cos(facing) * speed,
+            vy: Math.sin(facing) * speed,
+            facing,
+            speed,
+            turnTimer: 1 + Math.random() * 2,
+            wigglePhase: Math.random() * Math.PI * 2,
+            radius: 16,
+            value: CONFIG.PEARL_SCORE_VALUE || 50,
+            healthValue: CONFIG.PEARL_HEALTH_VALUE || 15,
+            species: Math.floor(Math.random() * 4),
+          });
+          break;
+        }
       }
     }
   }

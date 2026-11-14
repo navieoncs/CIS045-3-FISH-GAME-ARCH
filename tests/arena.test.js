@@ -71,8 +71,28 @@ test('friendly battle mode initializes with 0 AI bots (pure player duel)', () =>
   assert.equal(arena.aiMermaids.length, 0);
   assert.equal(arena.isFriendlyBattle, true);
   assert.equal(arena.player.id, 'host-123');
-  assert.equal(arena.player.x, 800); // 2000 / 2 - 200
+  assert.equal(arena.player.x, 760); // 1920 / 2 - 200
   assert.equal(arena.player.facing, 0);
+});
+
+test('fish particles move and wander across the 1080p arena', () => {
+  const bus = new EventBus();
+  const arena = new Arena(bus);
+  arena.init('Player', 1);
+
+  const initialFish = arena.pearls[0];
+  const startX = initialFish.x;
+  const startY = initialFish.y;
+
+  // Step 10 frames
+  for (let i = 0; i < 10; i++) {
+    arena.step(0.016);
+  }
+
+  // Fish must move in the water
+  assert.ok(initialFish.x !== startX || initialFish.y !== startY);
+  assert.ok(initialFish.x >= initialFish.radius && initialFish.x <= arena.width);
+  assert.ok(initialFish.y >= initialFish.radius && initialFish.y <= arena.height);
 });
 
 test('remote player synchronization updates position and adds remote mermaid', () => {

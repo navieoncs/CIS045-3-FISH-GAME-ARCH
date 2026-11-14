@@ -18,6 +18,14 @@ export class ArenaView {
     this.damageTexts = []; // Floating damage numbers
     this.hitFlashes = new Map(); // id -> flashEndTime
 
+    // In-game background image
+    this.bgImage = new Image();
+    this.bgImage.src = 'INGAMEBACKGROUND.jpeg';
+    this.bgLoaded = false;
+    this.bgImage.onload = () => {
+      this.bgLoaded = true;
+    };
+
     this.#initResize();
     this.#bindEvents();
     this.#startRenderLoop();
@@ -45,6 +53,17 @@ export class ArenaView {
       // Set hit flash for 150ms
       this.hitFlashes.set(payload.id, performance.now() + 150);
     });
+
+    this.bus.on(Events.PEARL_COLLECTED, (payload) => {
+      // Add floating green health recovery number
+      this.damageTexts.push({
+        x: payload.x,
+        y: payload.y - 25,
+        text: `+${payload.healthHealed || 15} HP`,
+        life: 0.9,
+        color: '#00e676',
+      });
+    });
   }
 
   #startRenderLoop() {
@@ -59,31 +78,42 @@ export class ArenaView {
     const { ctx, canvas } = this;
     const width = canvas.width;
     const height = canvas.height;
+    const aWidth = CONFIG.ARENA_WIDTH || 1920;
+    const aHeight = CONFIG.ARENA_HEIGHT || 1080;
 
-    // Smooth camera tracking onto player
-    if (this.arena.player) {
-      this.camera.x += (this.arena.player.x - this.camera.x) * 0.1;
-      this.camera.y += (this.arena.player.y - this.camera.y) * 0.1;
-    }
+    // 1. Draw INGAMEBACKGROUND.jpeg covering the entire viewport screen
+    this.drawFullScreenBackground(ctx, width, height);
+
+    // Fit the 1920x1080 arena box to the screen (never larger than 1080p, no overflow)
+    const scale = Math.min(width / aWidth, height / aHeight);
+    this.scale = scale;
+
+    const renderW = aWidth * scale;
+    const renderH = aHeight * scale;
+    const offsetX = (width - renderW) / 2;
+    const offsetY = (height - renderH) / 2;
+    this.offsetX = offsetX;
+    this.offsetY = offsetY;
 
     ctx.save();
-    ctx.clearRect(0, 0, width, height);
-
-    // Camera offset translation
-    const offsetX = width / 2 - this.camera.x;
-    const offsetY = height / 2 - this.camera.y;
     ctx.translate(offsetX, offsetY);
+    ctx.scale(scale, scale);
 
-    // 1. Draw Deep Ocean Arena Floor & Grid
-    this.drawBackground(ctx);
+    // 2. Draw INGAMEBACKGROUND.jpeg inside the 1920x1080 arena bounds
+    if (this.bgLoaded && this.bgImage.complete && this.bgImage.naturalWidth > 0) {
+      ctx.drawImage(this.bgImage, 0, 0, aWidth, aHeight);
+      ctx.fillStyle = 'rgba(0, 15, 30, 0.1)';
+      ctx.fillRect(0, 0, aWidth, aHeight);
+    }
 
-    // 2. Draw Arena Boundaries
+    // 3. Draw Arena Caustic Grid & 1080p Perimeter Boundaries
+    this.drawArenaGrid(ctx);
     this.drawBoundaries(ctx);
 
-    // 3. Draw Collectible Pearls
-    this.drawPearls(ctx);
+    // 4. Draw Swimming Fish (which give hitpoints!)
+    this.drawFishParticles(ctx);
 
-    // 4. Draw All Mermaids
+    // 5. Draw All Mermaids
     const all = this.arena.getAllMermaids();
     for (const mermaid of all) {
       if (mermaid.isAlive) {
@@ -91,26 +121,58 @@ export class ArenaView {
       }
     }
 
-    // 5. Draw Floating Damage Numbers
+    // 6. Draw Floating Damage Numbers & Heals
     this.drawDamageTexts(ctx);
 
     ctx.restore();
   }
 
-  drawBackground(ctx) {
-    const aWidth = CONFIG.ARENA_WIDTH || 2000;
-    const aHeight = CONFIG.ARENA_HEIGHT || 2000;
+  drawFullScreenBackground(ctx, width, height) {
+    if (this.bgLoaded && this.bgImage.complete && this.bgImage.naturalWidth > 0) {
+      const imgW = this.bgImage.naturalWidth;
+      const imgH = this.bgImage.naturalHeight;
 
-    // Ocean deep gradient
-    const grad = ctx.createLinearGradient(0, 0, aWidth, aHeight);
-    grad.addColorStop(0, '#001322');
-    grad.addColorStop(0.5, '#001c33');
-    grad.addColorStop(1, '#000f1c');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, aWidth, aHeight);
+      // Subtle parallax camera pan across the background
+      const aWidth = CONFIG.ARENA_WIDTH || 1920;
+      const aHeight = CONFIG.ARENA_HEIGHT || 1080;
+      const panX = ((this.camera.x - aWidth / 2) / aWidth) * (width * 0.12);
+      const panY = ((this.camera.y - aHeight / 2) / aHeight) * (height * 0.12);
 
-    // Subtle caustic grid pattern
-    ctx.strokeStyle = 'rgba(0, 229, 255, 0.04)';
+      // Overscan to ensure no empty margins during camera tracking
+      const overscan = 1.25;
+      const targetW = width * overscan;
+      const targetH = height * overscan;
+
+      // Aspect cover scaling
+      const scale = Math.max(targetW / imgW, targetH / imgH);
+      const renderW = imgW * scale;
+      const renderH = imgH * scale;
+
+      const renderX = (width - renderW) / 2 - panX;
+      const renderY = (height - renderH) / 2 - panY;
+
+      ctx.drawImage(this.bgImage, renderX, renderY, renderW, renderH);
+
+      // Atmospheric underwater tint for contrast
+      ctx.fillStyle = 'rgba(0, 15, 30, 0.15)';
+      ctx.fillRect(0, 0, width, height);
+    } else {
+      // Ocean deep gradient fallback
+      const grad = ctx.createLinearGradient(0, 0, width, height);
+      grad.addColorStop(0, '#001322');
+      grad.addColorStop(0.5, '#001c33');
+      grad.addColorStop(1, '#000f1c');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, width, height);
+    }
+  }
+
+  drawArenaGrid(ctx) {
+    const aWidth = CONFIG.ARENA_WIDTH || 1920;
+    const aHeight = CONFIG.ARENA_HEIGHT || 1080;
+
+    // Subtle caustic grid pattern inside the arena playing field
+    ctx.strokeStyle = 'rgba(0, 229, 255, 0.05)';
     ctx.lineWidth = 1;
     const gridSize = 100;
     for (let x = 0; x <= aWidth; x += gridSize) {
@@ -128,39 +190,113 @@ export class ArenaView {
   }
 
   drawBoundaries(ctx) {
-    const aWidth = CONFIG.ARENA_WIDTH || 2000;
-    const aHeight = CONFIG.ARENA_HEIGHT || 2000;
+    const aWidth = CONFIG.ARENA_WIDTH || 1920;
+    const aHeight = CONFIG.ARENA_HEIGHT || 1080;
 
     ctx.save();
-    ctx.strokeStyle = 'rgba(0, 229, 255, 0.6)';
+    ctx.strokeStyle = 'rgba(0, 229, 255, 0.8)';
     ctx.lineWidth = 4;
     ctx.shadowColor = '#00e5ff';
-    ctx.shadowBlur = 15;
+    ctx.shadowBlur = 18;
     ctx.strokeRect(0, 0, aWidth, aHeight);
     ctx.restore();
   }
 
-  drawPearls(ctx) {
-    for (const pearl of this.arena.pearls) {
+  // Draw animated swimming fish particles that grant hitpoints when caught
+  drawFishParticles(ctx) {
+    for (const fish of this.arena.pearls) {
       ctx.save();
-      ctx.translate(pearl.x, pearl.y);
+      ctx.translate(fish.x, fish.y);
 
-      // Glow
-      ctx.shadowColor = '#80deea';
+      // Rotate fish towards swimming direction
+      const facing = typeof fish.facing === 'number' ? fish.facing : 0;
+      ctx.rotate(facing);
+
+      const species = (fish.species ?? 0) % 4;
+      const wiggle = Math.sin(fish.wigglePhase || 0) * 0.45; // tail flapping
+
+      // Species color palettes:
+      // 0: Clownfish (Orange / White stripes)
+      // 1: Blue Tang (Cobalt Blue / Yellow tail)
+      // 2: Yellow Tang (Bright Sunny Gold)
+      // 3: Neon Tetra (Electric Cyan / Magenta)
+      const palettes = [
+        { body: '#ff7043', stripe: '#ffffff', fin: '#f4511e' },
+        { body: '#1e88e5', stripe: '#ffd54f', fin: '#ffd54f' },
+        { body: '#fdd835', stripe: '#fff9c4', fin: '#fbc02d' },
+        { body: '#00e5ff', stripe: '#ff4081', fin: '#00b0ff' },
+      ];
+      const pal = palettes[species];
+
+      // Bioluminescent healing aura (indicates this fish provides HP)
+      ctx.save();
+      ctx.shadowColor = '#00e676';
       ctx.shadowBlur = 12;
-
-      // Pearl body
-      const pGrad = ctx.createRadialGradient(-3, -3, 2, 0, 0, pearl.radius);
-      pGrad.addColorStop(0, '#ffffff');
-      pGrad.addColorStop(0.6, '#b2ebf2');
-      pGrad.addColorStop(1, '#00bcd4');
-      ctx.fillStyle = pGrad;
-
+      ctx.fillStyle = 'rgba(0, 230, 118, 0.22)';
       ctx.beginPath();
-      ctx.arc(0, 0, pearl.radius, 0, Math.PI * 2);
+      ctx.arc(0, 0, (fish.radius || 16) + 4, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
+
+      // 1. Wiggling Caudal Tail Fin
+      ctx.save();
+      ctx.translate(-13, 0);
+      ctx.rotate(wiggle);
+      ctx.fillStyle = pal.fin;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(-9, -8);
+      ctx.quadraticCurveTo(-6, 0, -9, 8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      // 2. Dorsal Fin (Top)
+      ctx.fillStyle = pal.fin;
+      ctx.beginPath();
+      ctx.moveTo(-3, -5);
+      ctx.quadraticCurveTo(3, -11, 8, -4);
+      ctx.closePath();
+      ctx.fill();
+
+      // 3. Fish Body (Tapered oval)
+      ctx.fillStyle = pal.body;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 14, 7, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 4. Species Striping / Markings
+      ctx.fillStyle = pal.stripe;
+      ctx.beginPath();
+      ctx.ellipse(-2, 0, 3, 6.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 5. Fish Eye with Shiny Highlight
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(8, -2, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#001a2e';
+      ctx.beginPath();
+      ctx.arc(9, -2, 1.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+
+      // 6. Overhead "+HP" badge so player knows to collect them
+      ctx.save();
+      ctx.font = 'bold 10px "Segoe UI", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#00e676';
+      ctx.shadowColor = '#000';
+      ctx.shadowBlur = 4;
+      ctx.fillText('+HP', fish.x, fish.y - 12);
+      ctx.restore();
     }
+  }
+
+  drawPearls(ctx) {
+    this.drawFishParticles(ctx);
   }
 
   drawMermaid(ctx, m) {

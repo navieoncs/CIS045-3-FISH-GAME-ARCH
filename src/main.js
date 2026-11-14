@@ -64,7 +64,7 @@ const gameModel = new GameModel(bus);
 // 3. Instantiate Canvas, Controllers & Views
 // ============================================================
 const canvas = document.getElementById('game-canvas');
-const inputController = new InputController(bus, canvas);
+const inputController = new InputController(bus, canvas, arena);
 
 const gameController = new GameController({
   eventBus: bus,

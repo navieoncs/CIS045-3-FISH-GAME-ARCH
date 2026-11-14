@@ -26,7 +26,7 @@
 | `src/controller/InputController.js` | Keyboard & mouse input handler | Claude Sonnet / Gemini | Reviewed |
 | `src/controller/GameController.js` | Fixed timestep loop & multiplayer synchronizer | Claude Sonnet / Gemini | Reviewed |
 | `src/controller/RespawnController.js` | 10s countdown & Fish puzzle state machine | Claude Sonnet / Gemini | Reviewed |
-| `src/view/ArenaView.js` | Canvas renderer, camera follow, knife slash arcs | Claude Sonnet / Gemini | Reviewed |
+| `src/view/ArenaView.js` | Canvas renderer, 1080p fit, knife slash arcs, swimming fish health particles | Claude Sonnet / Gemini | Reviewed & tested |
 | `src/view/HudView.js` | Live health, power level, score, kill feed | Claude Sonnet / Gemini | Reviewed |
 | `src/view/PuzzleView.js` | 10s countdown bar and fish counting modal | Claude Sonnet / Gemini | Reviewed |
 | `src/loading.js` | Parallax hero initialization and Auth/Dashboard UI | Claude Sonnet / Gemini | Reviewed |

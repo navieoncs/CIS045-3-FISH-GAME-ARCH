@@ -20,6 +20,7 @@
 | `src/services/HttpFishService.js` | HTTP client with AbortController timeout & retry | Claude Sonnet / Gemini | Reviewed |
 | `src/services/MockFishService.js` | Offline SVG fish puzzle fallback | Claude Sonnet | Reviewed |
 | `src/services/RoomService.js` | Abstract multiplayer room interface | Claude Sonnet / Gemini | Reviewed |
+| `src/services/HybridRoomService.js` | Multi-transport room service (BroadcastChannel + localStorage + Firebase) | Claude Sonnet / Gemini | Reviewed & tested |
 | `src/services/FirebaseRoomService.js` | Realtime Database multiplayer state sync | Claude Sonnet / Gemini | Reviewed |
 | `src/services/MockRoomService.js` | BroadcastChannel local multi-window sync | Claude Sonnet / Gemini | Reviewed |
 | `src/controller/InputController.js` | Keyboard & mouse input handler | Claude Sonnet / Gemini | Reviewed |
@@ -32,3 +33,4 @@
 | `index.html` | HTML markup, video background, and canvas layer | Claude Sonnet / Gemini | Reviewed |
 | `css/style.css` | Complete stylesheet for parallax, dashboard, HUD, and modal | Claude Sonnet / Gemini | Reviewed |
 | `database.rules.json` | Firebase Realtime Database security rules | Claude Sonnet / Gemini | Reviewed |
+

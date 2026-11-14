@@ -166,3 +166,4 @@ export class RespawnController {
     this.fsm.destroy();
   }
 }
+

@@ -12,6 +12,7 @@ export class Mermaid {
     name = 'Mermaid',
     x = 1000,
     y = 1000,
+    facing = 0,
     power = CONFIG.PLAYER_START_POWER || 1,
     isPlayer = false,
     isRemote = false,
@@ -25,7 +26,7 @@ export class Mermaid {
     this.y = y;
     this.vx = 0;
     this.vy = 0;
-    this.facing = 0; // Radians: 0 = right, PI/2 = down, etc.
+    this.facing = facing; // Radians: 0 = right, PI/2 = down, etc.
 
     this.power = power;
     this.maxHealth = this.#calculateMaxHealth(power);
@@ -126,3 +127,4 @@ export class Mermaid {
     };
   }
 }
+

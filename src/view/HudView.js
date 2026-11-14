@@ -169,3 +169,4 @@ export class HudView {
     this.element.classList.add('hidden');
   }
 }
+

@@ -54,3 +54,4 @@ test('knife attack triggers cooldown and prevents spamming', () => {
   assert.equal(m.canAttack(), true);
   assert.equal(m.isAttacking, false);
 });
+

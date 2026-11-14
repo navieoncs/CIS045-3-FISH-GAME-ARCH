@@ -62,3 +62,40 @@ test('collecting pearl emits event and heals player', () => {
   assert.equal(collected, true);
   assert.ok(arena.player.health > hpBefore);
 });
+
+test('friendly battle mode initializes with 0 AI bots (pure player duel)', () => {
+  const bus = new EventBus();
+  const arena = new Arena(bus);
+  arena.init('HostPlayer', 1, true, 'host-123', true); // isFriendlyBattle = true, isHost = true
+
+  assert.equal(arena.aiMermaids.length, 0);
+  assert.equal(arena.isFriendlyBattle, true);
+  assert.equal(arena.player.id, 'host-123');
+  assert.equal(arena.player.x, 800); // 2000 / 2 - 200
+  assert.equal(arena.player.facing, 0);
+});
+
+test('remote player synchronization updates position and adds remote mermaid', () => {
+  const bus = new EventBus();
+  const arena = new Arena(bus);
+  arena.init('Host', 1, true, 'host-uid', true);
+
+  // Sync a remote friend
+  arena.syncRemotePlayer('friend-uid', {
+    name: 'Tidal Blade',
+    x: 1200,
+    y: 1000,
+    facing: Math.PI,
+    health: 95,
+    maxHealth: 100,
+    power: 2,
+    isAttacking: false,
+  });
+
+  assert.equal(arena.remotePlayers.size, 1);
+  const friend = arena.remotePlayers.get('friend-uid');
+  assert.ok(friend);
+  assert.equal(friend.name, 'Tidal Blade');
+  assert.equal(friend.isRemote, true);
+  assert.equal(arena.getAllMermaids().length, 2); // Exactly 2 players, 0 AI bots
+});

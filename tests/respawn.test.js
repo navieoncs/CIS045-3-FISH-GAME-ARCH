@@ -85,3 +85,4 @@ test('wrong puzzle answer triggers game over and resets phase', async () => {
 
   controller.destroy();
 });
+

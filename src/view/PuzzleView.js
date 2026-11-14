@@ -162,3 +162,4 @@ export class PuzzleView {
     this.input.value = '';
   }
 }
+

@@ -49,3 +49,4 @@ export class MockRoomService extends RoomService {
     ch.postMessage({ type: 'leave', uid });
   }
 }
+

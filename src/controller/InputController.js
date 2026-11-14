@@ -117,3 +117,4 @@ export class InputController {
     this.canvas.removeEventListener('mousedown', this.onMouseDown);
   }
 }
+

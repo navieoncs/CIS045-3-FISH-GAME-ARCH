@@ -23,3 +23,4 @@ test('mapper throws error when question/image is missing', () => {
   assert.throws(() => mapApiResponseToPuzzle({}), /missing question\/image/);
   assert.throws(() => mapApiResponseToPuzzle(null), /empty/);
 });
+

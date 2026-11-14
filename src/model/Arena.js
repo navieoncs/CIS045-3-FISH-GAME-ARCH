@@ -20,23 +20,37 @@ export class Arena {
     this.aiMermaids = []; // Array of { mermaid: Mermaid, brain: AiBrain }
     this.pearls = [];     // Array of { id, x, y, radius, value }
     this.nextEntityId = 1;
+    this.isFriendlyBattle = false;
 
     this.slashHitsThisSwing = new Set(); // Prevents multi-hit per knife slash
   }
 
-  init(playerName = 'Player', power = (CONFIG.PLAYER_START_POWER || 1)) {
+  init(playerName = 'Player', power = (CONFIG.PLAYER_START_POWER || 1), isFriendlyBattle = false, playerId = 'player-local', isHost = false) {
+    this.isFriendlyBattle = isFriendlyBattle;
+
+    const spawnX = isFriendlyBattle
+      ? (isHost ? this.width / 2 - 200 : this.width / 2 + 200)
+      : this.width / 2;
+    const spawnFacing = isFriendlyBattle ? (isHost ? 0 : Math.PI) : 0;
+
     this.player = new Mermaid({
-      id: 'player-local',
+      id: playerId,
       name: playerName,
-      x: this.width / 2,
+      x: spawnX,
       y: this.height / 2,
+      facing: spawnFacing,
       power,
       isPlayer: true,
     });
 
     this.aiMermaids = [];
+    this.remotePlayers.clear();
     this.pearls = [];
-    this.spawnAiMermaids(CONFIG.AI_COUNT || 5);
+
+    // Only spawn AI bots in solo mode — in friendly battles, ONLY the two player accounts fight!
+    if (!isFriendlyBattle) {
+      this.spawnAiMermaids(CONFIG.AI_COUNT || 5);
+    }
     this.spawnPearls(CONFIG.PEARL_COUNT || 15);
   }
 
@@ -91,6 +105,9 @@ export class Arena {
   }
 
   step(dt) {
+    if (this.slashHitsThisSwing.size > 200) {
+      this.slashHitsThisSwing.clear();
+    }
     const allMermaids = this.getAllMermaids();
 
     // 1. Step Player
@@ -208,6 +225,8 @@ export class Arena {
   }
 
   replenishAi() {
+    if (this.isFriendlyBattle) return; // In friendly battle mode, never spawn AI bots!
+
     const aliveAi = this.aiMermaids.filter(ai => ai.mermaid.isAlive);
     const targetCount = CONFIG.AI_COUNT || 5;
     if (aliveAi.length < targetCount) {
@@ -227,6 +246,7 @@ export class Arena {
 
   // --- Remote Multiplayer Sync (Friendly Battle) ---
   syncRemotePlayer(uid, data) {
+    if (!uid || !data) return;
     if (this.player && this.player.id === uid) return; // Don't sync self as remote
 
     let remote = this.remotePlayers.get(uid);
@@ -234,8 +254,8 @@ export class Arena {
       remote = new Mermaid({
         id: uid,
         name: data.name || 'Friend',
-        x: data.x,
-        y: data.y,
+        x: typeof data.x === 'number' ? data.x : this.width / 2 + 200,
+        y: typeof data.y === 'number' ? data.y : this.height / 2,
         power: data.power || 1,
         isRemote: true,
       });
@@ -243,12 +263,12 @@ export class Arena {
     }
 
     // Smooth position interpolation
-    remote.x = remote.x + (data.x - remote.x) * 0.4;
-    remote.y = remote.y + (data.y - remote.y) * 0.4;
-    remote.facing = data.facing;
-    remote.health = data.health;
-    remote.maxHealth = data.maxHealth;
-    remote.power = data.power;
+    if (typeof data.x === 'number') remote.x = remote.x + (data.x - remote.x) * 0.4;
+    if (typeof data.y === 'number') remote.y = remote.y + (data.y - remote.y) * 0.4;
+    if (typeof data.facing === 'number') remote.facing = data.facing;
+    if (typeof data.health === 'number') remote.health = data.health;
+    if (typeof data.maxHealth === 'number') remote.maxHealth = data.maxHealth;
+    if (typeof data.power === 'number') remote.power = data.power;
     remote.isAttacking = Boolean(data.isAttacking);
   }
 
@@ -256,3 +276,4 @@ export class Arena {
     this.remotePlayers.delete(uid);
   }
 }
+

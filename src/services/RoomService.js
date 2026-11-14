@@ -11,3 +11,4 @@ export class RoomService {
   onRemoteState(roomId, myUid, callback) { throw new Error('not implemented'); }
   async leaveRoom(roomId, uid) { throw new Error('not implemented'); }
 }
+

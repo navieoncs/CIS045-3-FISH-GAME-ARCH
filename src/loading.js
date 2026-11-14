@@ -81,6 +81,36 @@ export function initParallax() {
 // Section 2: Auth / Dashboard UI
 // ============================================================
 
+// Unique in-memory runtime ID per browser tab/window to prevent ID collision in multiplayer
+const RUNTIME_TAB_ID = 'tab_' + Math.random().toString(36).substring(2, 9) + '_' + Math.floor(Math.random() * 1000);
+
+export function getOrCreatePlayer(authService = null) {
+  const baseUser = authService?.currentUser;
+  
+  if (baseUser) {
+    return {
+      uid: `${baseUser.uid}#${RUNTIME_TAB_ID}`,
+      accountUid: baseUser.uid,
+      displayName: baseUser.displayName || baseUser.email?.split('@')[0] || 'Mermaid Warrior',
+      isGuest: false,
+    };
+  }
+
+  let name = sessionStorage.getItem('mermaid_tab_name');
+  if (!name) {
+    const titles = ['Ocean Striker', 'Tidal Blade', 'Deep Siren', 'Coral Hunter', 'Wave Knight'];
+    name = titles[Math.floor(Math.random() * titles.length)] + ' #' + RUNTIME_TAB_ID.slice(-3).toUpperCase();
+    sessionStorage.setItem('mermaid_tab_name', name);
+  }
+
+  return {
+    uid: `guest#${RUNTIME_TAB_ID}`,
+    accountUid: `guest#${RUNTIME_TAB_ID}`,
+    displayName: name,
+    isGuest: true,
+  };
+}
+
 /**
  * Builds and injects the auth card + dashboard card into #auth-section,
  * then wires up all event listeners and delegates to authService / playerStore.
@@ -276,7 +306,10 @@ export function initAuth(authService, playerStore) {
                 <span id="created-room-code">MERMAID-9281</span>
                 <button type="button" class="btn-copy-code" id="btn-copy-code">Copy Link</button>
               </div>
-              <p class="room-waiting-hint">Share this code with your friend to connect.</p>
+              <p class="room-waiting-hint" id="room-waiting-hint">⏳ Waiting for friend to open link... Launches battleground automatically when opened!</p>
+              <button type="button" class="btn-action btn-solo" id="btn-enter-room-now" style="margin-top: 10px; width: 100%;">
+                <span>Enter Arena Directly</span>
+              </button>
             </div>
           </div>
 
@@ -494,7 +527,7 @@ export function initAuth(authService, playerStore) {
 
   // ── Guest Button ───────────────────────────────────────────────
   guestBtn.addEventListener('click', () => {
-    const guestUser = { uid: 'guest', displayName: 'Guest', isGuest: true };
+    const guestUser = getOrCreatePlayer(authService);
     showDashboard(guestUser);
   });
 
@@ -523,7 +556,18 @@ export function initAuth(authService, playerStore) {
     const code = 'ARENA-' + Math.floor(1000 + Math.random() * 9000);
     createdRoomCode.textContent = code;
     roomShareBox.classList.remove('hidden');
+    const player = getOrCreatePlayer(authService);
+    document.dispatchEvent(new CustomEvent('room:created', { detail: { roomId: code, hostUser: player }, bubbles: true }));
   });
+
+  const btnEnterRoomNow = authSection.querySelector('#btn-enter-room-now');
+  if (btnEnterRoomNow) {
+    btnEnterRoomNow.addEventListener('click', () => {
+      const code = createdRoomCode.textContent;
+      friendsOverlay.classList.add('hidden');
+      document.dispatchEvent(new CustomEvent('room:join', { detail: { roomId: code, isHost: true }, bubbles: true }));
+    });
+  }
 
   // Copy Room Link to clipboard
   btnCopyCode.addEventListener('click', async () => {

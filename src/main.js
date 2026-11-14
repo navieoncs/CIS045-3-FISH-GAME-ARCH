@@ -7,7 +7,7 @@
 import { CONFIG } from './config.js';
 import { EventBus } from './core/EventBus.js';
 import { Events } from './core/Events.js';
-import { initParallax, initAuth } from './loading.js';
+import { initParallax, initAuth, getOrCreatePlayer } from './loading.js';
 
 // Services
 import { MockAuthService } from './services/MockAuthService.js';
@@ -17,7 +17,7 @@ import { MockRoomService } from './services/MockRoomService.js';
 import { FirebaseAuthService } from './services/FirebaseAuthService.js';
 import { FirebasePlayerStore } from './services/FirebasePlayerStore.js';
 import { HttpFishService } from './services/HttpFishService.js';
-import { FirebaseRoomService } from './services/FirebaseRoomService.js';
+import { HybridRoomService } from './services/HybridRoomService.js';
 
 // Models
 import { Arena } from './model/Arena.js';
@@ -52,7 +52,7 @@ const fishService = CONFIG.USE_MOCKS
 
 const roomService = CONFIG.USE_MOCKS
   ? new MockRoomService()
-  : new FirebaseRoomService(CONFIG.FIREBASE);
+  : new HybridRoomService(CONFIG.FIREBASE);
 
 // ============================================================
 // 2. Instantiate Models
@@ -100,7 +100,7 @@ const authSection = document.getElementById('auth-section');
 
 let activeRoomId = null;
 
-function launchGame(roomId = null) {
+function launchGame(roomId = null, isHost = false) {
   activeRoomId = roomId;
 
   // Hide page headers & auth panel
@@ -108,11 +108,12 @@ function launchGame(roomId = null) {
   if (authSection) authSection.classList.add('hidden');
   canvas.classList.remove('hidden');
 
-  // Obtain current player credentials
-  const user = authService.currentUser || { uid: 'guest-' + Date.now(), displayName: 'Mermaid Warrior', isGuest: true };
+  // Obtain current player credentials (unique per browser tab)
+  const user = getOrCreatePlayer(authService);
 
   // Initialize arena world & start game session
-  arena.init(user.displayName || 'Player', 1);
+  const isFriendlyBattle = Boolean(roomId);
+  arena.init(user.displayName || 'Player', 1, isFriendlyBattle, user.uid, isHost);
   gameModel.startGame(user);
   hudView.show();
 
@@ -120,7 +121,7 @@ function launchGame(roomId = null) {
   gameController.start(roomId);
 
   if (roomId) {
-    hudView.addNotification(`CONNECTED TO BATTLE ROOM: ${roomId}`, '#ab47bc');
+    hudView.addNotification(`1v1 DUEL: BATTLE ROOM [${roomId}] (NO BOTS)`, '#ab47bc');
   } else {
     hudView.addNotification('SOLO ARENA STARTED — DEFEAT MERMAIDS TO GROW!', '#00e5ff');
   }
@@ -146,12 +147,45 @@ function exitGame() {
 
 // Listen for UI launch requests
 document.addEventListener('game:start', () => {
-  launchGame(null);
+  launchGame(null, false);
 });
 
 document.addEventListener('room:join', (e) => {
   const roomId = e.detail?.roomId;
-  launchGame(roomId);
+  const isHost = Boolean(e.detail?.isHost);
+  launchGame(roomId, isHost);
+});
+
+// Host created a room in "Play with Friends"
+document.addEventListener('room:created', (e) => {
+  const { roomId, hostUser } = e.detail;
+  activeRoomId = roomId;
+  console.log(`[main] Room created: ${roomId} by host ${hostUser.displayName}`);
+
+  // Announce host presence to the room
+  roomService.joinRoom(roomId, {
+    uid: hostUser.uid,
+    name: hostUser.displayName,
+    isHost: true,
+  });
+
+  // Listen for when a friend joins this room
+  // AUTOMATICALLY LAUNCH HOST INTO THE BATTLEGROUND AS SOON AS FRIEND OPENS THE LINK!
+  let unsubFriend = null;
+  unsubFriend = roomService.onFriendJoined(roomId, hostUser.uid, (friendUid, friendData) => {
+    console.log(`[main] Friend joined room ${roomId}! Auto-launching host into battleground...`, friendData);
+    unsubFriend?.();
+
+    // Close the friends modal if open
+    const friendsOverlay = document.getElementById('friends-overlay');
+    if (friendsOverlay) friendsOverlay.classList.add('hidden');
+
+    // Launch battleground for host if not already in game
+    if (!gameController.isRunning) {
+      launchGame(roomId, true);
+    }
+    hudView.addNotification(`OPPONENT CONNECTED: ${friendData.name || 'Friend'} entered the arena!`, '#00e676');
+  });
 });
 
 bus.on('game:exit', () => {
@@ -173,23 +207,17 @@ const inviteRoom = urlParams.get('room');
 
 if (inviteRoom) {
   console.log(`[main] Detected invite link for room: ${inviteRoom}`);
-  // Wait a short moment for auth state to hydrate
+  // Immediately obtain or create a unique guest/player session for this browser tab
+  const guestUser = getOrCreatePlayer(authService);
+  
+  // Directly launch into the battleground with NO blocking login prompts or alerts!
   setTimeout(() => {
-    const user = authService.currentUser;
-    if (user) {
-      launchGame(inviteRoom);
-    } else {
-      // Direct friend to auth screen so they can log in or play as guest
-      authSection?.scrollIntoView({ behavior: 'smooth' });
-      alert(`You've been invited to Friendly Battle Room [${inviteRoom}]! Log in or click "Play as Guest" to join.`);
-      // Hook one-time game start once user logs in
-      const onUserAuth = (u) => {
-        if (u) {
-          launchGame(inviteRoom);
-          authService.onAuthChange?.(() => {});
-        }
-      };
-      authService.onAuthChange?.(onUserAuth);
-    }
-  }, 500);
+    launchGame(inviteRoom, false);
+    // Announce presence so host is instantly notified to auto-launch
+    roomService.joinRoom(inviteRoom, {
+      uid: guestUser.uid,
+      name: guestUser.displayName,
+      isHost: false,
+    });
+  }, 150);
 }

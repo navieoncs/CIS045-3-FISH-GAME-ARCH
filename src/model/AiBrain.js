@@ -1,9 +1,3 @@
-/**
- * AiBrain.js
- * Purpose: Pure logic decision-making finite state machine for non-player AI mermaids.
- * Themes: Event-driven programming, Software design principles (Separation of concerns).
- * Generated with Claude Sonnet and reviewed by the student.
- */
 import { CONFIG } from '../config.js';
 
 export const AiState = Object.freeze({
@@ -31,7 +25,6 @@ export class AiBrain {
 
     const aliveOthers = nearbyMermaids.filter(m => m.id !== this.mermaid.id && m.isAlive);
 
-    // 1. Evaluate State Transitions based on threat & opportunity
     let nearestStronger = null;
     let minFleeDist = Infinity;
     let nearestWeaker = null;
@@ -55,7 +48,6 @@ export class AiBrain {
       }
     }
 
-    // Determine state
     if (nearestStronger) {
       this.state = AiState.FLEE;
       this.target = nearestStronger;
@@ -71,14 +63,13 @@ export class AiBrain {
       this.target = null;
     }
 
-    // 2. Execute Action based on current state
     switch (this.state) {
       case AiState.FLEE: {
         const dx = this.mermaid.x - this.target.x;
         const dy = this.mermaid.y - this.target.y;
         const angle = Math.atan2(dy, dx);
         this.mermaid.facing = angle;
-        this.mermaid.vx = Math.cos(angle) * this.mermaid.speed * 1.1; // Sprint while fleeing
+        this.mermaid.vx = Math.cos(angle) * this.mermaid.speed * 1.1;
         this.mermaid.vy = Math.sin(angle) * this.mermaid.speed * 1.1;
         break;
       }
@@ -108,7 +99,7 @@ export class AiBrain {
 
       case AiState.WANDER:
       default: {
-        // Move towards a nearby pearl if available
+
         if (nearbyPearls.length > 0) {
           const pearl = nearbyPearls[0];
           const dx = pearl.x - this.mermaid.x;
@@ -132,4 +123,3 @@ export class AiBrain {
     }
   }
 }
-

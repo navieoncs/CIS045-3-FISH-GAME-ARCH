@@ -1,7 +1,3 @@
-// tests/statemachine.test.js
-// Purpose: Unit tests for StateMachine (FSM with guards, entry/exit, timed transitions).
-// Run: node --test tests/statemachine.test.js
-// Generated with Claude Sonnet and reviewed by the student.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { StateMachine } from '../src/core/StateMachine.js';
@@ -63,6 +59,6 @@ test('timed transition fires after delay', async () => {
     gameover: { transitions: [] }
   }, 'counting', fakeClock);
   sm.startTimer('timeout', 10000);
-  timerCb(); // simulate timer firing
+  timerCb();
   assert.equal(sm.currentState, 'gameover');
 });

@@ -1,13 +1,3 @@
-/*
- * style.css
- * Purpose: Full visual styling for Mermaid Arena — parallax hero, auth card, dashboard, overlays.
- * Themes: All four (parallax as loading screen → identity via auth → events via UI events → interoperability via service calls).
- * Generated with Claude Sonnet and reviewed by the student.
- */
-
-/* ============================================================
-   Reset & Base
-   ============================================================ */
 *, *::before, *::after {
   box-sizing: border-box;
   margin: 0;
@@ -15,7 +5,7 @@
 }
 
 html {
-  /* Note: scroll-behavior smooth removed to prevent conflicts with Lenis smooth scrolling */
+
 }
 
 body {
@@ -26,16 +16,10 @@ body {
   line-height: 1.5;
 }
 
-/* ============================================================
-   Utility
-   ============================================================ */
 .hidden {
   display: none !important;
 }
 
-/* ============================================================
-   Parallax Structure (Clean Osmo Supply Multi-Layer Parallax)
-   ============================================================ */
 .parallax {
   position: relative;
   width: 100%;
@@ -69,9 +53,6 @@ body {
   will-change: transform;
 }
 
-/* ============================================================
-   Layer 1 — Video Background (Home Screen.mp4, Full Quality)
-   ============================================================ */
 .parallax__layer-video {
   position: absolute;
   top: 0;
@@ -85,9 +66,6 @@ body {
   filter: none;
 }
 
-/* ============================================================
-   Layer 3 — Title Text
-   ============================================================ */
 .parallax__layer-title {
   position: absolute;
   top: 0;
@@ -126,9 +104,6 @@ body {
   pointer-events: auto;
 }
 
-/* ============================================================
-   Parallax Fade (transitions to auth section)
-   ============================================================ */
 .parallax__fade {
   position: absolute;
   bottom: 0;
@@ -140,9 +115,6 @@ body {
   background: linear-gradient(to bottom, transparent, #020b18);
 }
 
-/* ============================================================
-   Scroll CTA Button
-   ============================================================ */
 .btn-scroll-cta {
   margin-top: 2rem;
   padding: 0.75rem 2rem;
@@ -169,18 +141,12 @@ body {
   50%       { box-shadow: 0 0 30px rgba(0, 229, 255, 0.67); }
 }
 
-/* ============================================================
-   Bubble decoration (cosmetic background blobs)
-   ============================================================ */
 @keyframes float-up {
   0%   { transform: translateY(0) scale(1); opacity: 0.7; }
   50%  { opacity: 1; }
   100% { transform: translateY(-110vh) scale(0.5); opacity: 0; }
 }
 
-/* ============================================================
-   Auth Section
-   ============================================================ */
 .auth-section {
   min-height: 100vh;
   background: linear-gradient(135deg, #020b18 0%, #001a2e 50%, #020b18 100%);
@@ -192,7 +158,6 @@ body {
   overflow: hidden;
 }
 
-/* Subtle animated background dots */
 .auth-section::before {
   content: '';
   position: absolute;
@@ -203,9 +168,6 @@ body {
   pointer-events: none;
 }
 
-/* ============================================================
-   Auth Card & Dashboard Card
-   ============================================================ */
 .auth-card,
 .dashboard-card {
   background: rgba(0, 20, 40, 0.85);
@@ -222,9 +184,6 @@ body {
   z-index: 1;
 }
 
-/* ============================================================
-   Card Logo / Header
-   ============================================================ */
 .card-logo {
   text-align: center;
   margin-bottom: 1.5rem;
@@ -245,9 +204,6 @@ body {
   letter-spacing: 0.08em;
 }
 
-/* ============================================================
-   Tab Switcher
-   ============================================================ */
 .tab-switcher {
   display: flex;
   gap: 0;
@@ -281,9 +237,6 @@ body {
   font-weight: 600;
 }
 
-/* ============================================================
-   Form Groups
-   ============================================================ */
 .form-group {
   margin-bottom: 1rem;
 }
@@ -319,7 +272,6 @@ body {
   box-shadow: 0 0 10px rgba(0, 229, 255, 0.2);
 }
 
-/* Password Input with Show/Hide Eye Toggle */
 .password-input-wrapper {
   position: relative;
   display: flex;
@@ -328,7 +280,7 @@ body {
 }
 
 .password-input-wrapper input {
-  padding-right: 2.8rem !important; /* Space for eye toggle button */
+  padding-right: 2.8rem !important;
 }
 
 .btn-toggle-password {
@@ -380,9 +332,6 @@ body {
   color: #ff5252;
 }
 
-/* ============================================================
-   Buttons — Primary
-   ============================================================ */
 .btn-primary {
   width: 100%;
   padding: 0.9rem;
@@ -409,9 +358,6 @@ body {
   transform: translateY(0);
 }
 
-/* ============================================================
-   Buttons — Guest
-   ============================================================ */
 .btn-guest {
   width: 100%;
   padding: 0.6rem;
@@ -433,9 +379,6 @@ body {
   background: rgba(0, 229, 255, 0.05);
 }
 
-/* ============================================================
-   Error Message
-   ============================================================ */
 .error-msg {
   color: #ff5252;
   font-size: 0.85rem;
@@ -445,9 +388,6 @@ body {
   letter-spacing: 0.03em;
 }
 
-/* ============================================================
-   Divider
-   ============================================================ */
 .auth-divider {
   display: flex;
   align-items: center;
@@ -467,14 +407,10 @@ body {
   background: rgba(0, 229, 255, 0.1);
 }
 
-/* ============================================================
-   Dashboard Card
-   ============================================================ */
 .dashboard-card {
   max-width: 520px;
 }
 
-/* Player Profile Header */
 .player-profile-header {
   display: flex;
   align-items: center;
@@ -537,9 +473,6 @@ body {
   text-transform: uppercase;
 }
 
-/* ============================================================
-   Stats Grid
-   ============================================================ */
 .stats-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -587,9 +520,6 @@ body {
   font-weight: 600;
 }
 
-/* ============================================================
-   Dashboard Action Buttons
-   ============================================================ */
 .action-buttons {
   display: flex;
   flex-direction: column;
@@ -621,7 +551,6 @@ body {
   transform: scale(1.1);
 }
 
-/* Solo Arena */
 .btn-solo {
   background: linear-gradient(135deg, #0d47a1 0%, #1976d2 100%);
   color: #fff;
@@ -635,7 +564,6 @@ body {
   transform: translateY(-2px);
 }
 
-/* Play with Friends */
 .btn-friends {
   background: linear-gradient(135deg, #4a148c 0%, #7b1fa2 100%);
   color: #fff;
@@ -649,7 +577,6 @@ body {
   transform: translateY(-2px);
 }
 
-/* Leaderboard */
 .btn-leaderboard {
   background: linear-gradient(135deg, #004d40 0%, #00796b 100%);
   color: #fff;
@@ -663,7 +590,6 @@ body {
   transform: translateY(-2px);
 }
 
-/* Logout */
 .btn-logout {
   background: transparent;
   color: #ef5350;
@@ -677,7 +603,6 @@ body {
   transform: translateY(-1px);
 }
 
-/* Logo styling */
 .logo-icon-wrapper {
   display: inline-flex;
   padding: 0.6rem;
@@ -689,7 +614,6 @@ body {
   box-shadow: 0 0 20px rgba(0, 229, 255, 0.2);
 }
 
-/* Friends Panel */
 .friends-panel {
   max-width: 500px;
 }
@@ -868,9 +792,6 @@ body {
   background: rgba(0, 229, 255, 0.15);
 }
 
-/* ============================================================
-   Game Canvas
-   ============================================================ */
 .game-canvas {
   position: fixed;
   inset: 0;
@@ -881,9 +802,6 @@ body {
   z-index: 9999;
 }
 
-/* ============================================================
-   Leaderboard Overlay
-   ============================================================ */
 .leaderboard-overlay {
   position: fixed;
   inset: 0;
@@ -1023,9 +941,6 @@ body {
   background: rgba(0, 229, 255, 0.07);
 }
 
-/* ============================================================
-   Responsive Adjustments
-   ============================================================ */
 @media (max-width: 480px) {
   .auth-card,
   .dashboard-card {
@@ -1056,9 +971,6 @@ body {
   }
 }
 
-/* ============================================================
-   Loading shimmer for stat values while fetching
-   ============================================================ */
 @keyframes shimmer {
   0%   { background-position: -200px 0; }
   100% { background-position: 200px 0; }
@@ -1075,9 +987,6 @@ body {
   display: block;
 }
 
-/* ============================================================
-   Scrollbar (Webkit)
-   ============================================================ */
 ::-webkit-scrollbar {
   width: 6px;
 }
@@ -1095,9 +1004,6 @@ body {
   background: rgba(0, 229, 255, 0.5);
 }
 
-/* ============================================================
-   Game HUD Overlay
-   ============================================================ */
 .game-hud {
   position: fixed;
   inset: 0;
@@ -1298,9 +1204,6 @@ body {
   transform: scale(1.05);
 }
 
-/* ============================================================
-   Puzzle Overlay & Modal (Fish API 10s Countdown)
-   ============================================================ */
 .puzzle-overlay {
   position: fixed;
   inset: 0;

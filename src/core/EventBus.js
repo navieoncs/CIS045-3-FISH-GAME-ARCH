@@ -1,9 +1,3 @@
-/**
- * EventBus.js
- * Purpose: Observer pattern implementation — subjects emit events, observers subscribe.
- * Themes: Event-driven programming, Software design principles (low coupling).
- * Generated with Claude Sonnet and reviewed by the student.
- */
 export class EventBus {
   #handlers = new Map();
 

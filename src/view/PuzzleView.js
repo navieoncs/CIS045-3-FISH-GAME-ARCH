@@ -1,9 +1,3 @@
-/**
- * PuzzleView.js
- * Purpose: Modal overlay presenting the Fish Game API puzzle, 10-second countdown, and answer entry.
- * Themes: Interoperability (Fish API presentation), Event-driven UI (Reacts to PUZZLE_LOADED & TIMER_TICK).
- * Generated with Claude Sonnet and reviewed by the student.
- */
 import { Events } from '../core/Events.js';
 
 export class PuzzleView {
@@ -162,4 +156,3 @@ export class PuzzleView {
     this.input.value = '';
   }
 }
-

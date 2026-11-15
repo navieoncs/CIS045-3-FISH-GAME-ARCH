@@ -1,9 +1,3 @@
-/**
- * MockRoomService.js
- * Purpose: Local browser BroadcastChannel implementation of RoomService for offline multi-window testing.
- * Themes: Software design principles (Drop-in replacement for FirebaseRoomService).
- * Generated with Claude Sonnet and reviewed by the student.
- */
 import { RoomService } from './RoomService.js';
 
 export class MockRoomService extends RoomService {
@@ -49,4 +43,3 @@ export class MockRoomService extends RoomService {
     ch.postMessage({ type: 'leave', uid });
   }
 }
-

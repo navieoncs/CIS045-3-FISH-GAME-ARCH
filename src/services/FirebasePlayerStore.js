@@ -1,9 +1,3 @@
-/**
- * FirebasePlayerStore.js
- * Purpose: Production profile & high score persistence via Firebase Cloud Firestore.
- * Themes: Virtual identity (scores bound to auth.uid in Firestore security rules), Interoperability.
- * Generated with Claude Sonnet and reviewed by the student.
- */
 import { initializeApp, getApps, getApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {
   getFirestore,
@@ -32,15 +26,9 @@ export class FirebasePlayerStore extends PlayerStore {
     }
   }
 
-  /**
-   * Loads player profile from Cloud Firestore (collection: 'players', doc: uid).
-   * @param {string} uid
-   * @returns {Promise<Object>}
-   */
   async loadProfile(uid) {
     const cleanUid = String(uid).replace(/[.#$\[\]]/g, '_');
 
-    // 1. Primary: Cloud Firestore
     try {
       if (this.#firestore) {
         const userRef = doc(this.#firestore, 'players', cleanUid);
@@ -55,7 +43,6 @@ export class FirebasePlayerStore extends PlayerStore {
       console.warn('[FirebasePlayerStore/Firestore] loadProfile error:', err);
     }
 
-    // 2. Server API fallback
     try {
       if (typeof fetch === 'function') {
         const resp = await fetch(`/api/players/${encodeURIComponent(cleanUid)}`);
@@ -69,7 +56,6 @@ export class FirebasePlayerStore extends PlayerStore {
       }
     } catch {}
 
-    // 3. Fallback to localStorage cache
     const cacheKey = `fs_profile_${cleanUid}`;
     const cached = JSON.parse(localStorage.getItem(cacheKey) || 'null');
     if (cached) return cached;
@@ -86,12 +72,6 @@ export class FirebasePlayerStore extends PlayerStore {
     return def;
   }
 
-  /**
-   * Initializes or updates player profile in Cloud Firestore.
-   * @param {string} uid
-   * @param {string} displayName
-   * @param {string} [email]
-   */
   async initProfile(uid, displayName, email = '') {
     const cleanUid = String(uid).replace(/[.#$\[\]]/g, '_');
     const profile = {
@@ -105,20 +85,19 @@ export class FirebasePlayerStore extends PlayerStore {
       lastPlayed: new Date().toISOString(),
     };
 
-    // 1. Primary: Cloud Firestore
     try {
       if (this.#firestore) {
         const userRef = doc(this.#firestore, 'players', cleanUid);
         const snap = await getDoc(userRef);
         if (snap.exists()) {
-          // If already exists, update display name and email if available
+
           const updates = {};
           if (displayName) updates.displayName = displayName;
           if (email) updates.email = email;
           updates.lastPlayed = new Date().toISOString();
           await setDoc(userRef, updates, { merge: true });
         } else {
-          // New document in Firestore 'players' collection
+
           await setDoc(userRef, profile, { merge: true });
         }
         console.log(`[Firestore] Profile registered in 'players' collection for: ${displayName} (${cleanUid})`);
@@ -127,7 +106,6 @@ export class FirebasePlayerStore extends PlayerStore {
       console.warn('[FirebasePlayerStore/Firestore] initProfile error:', err);
     }
 
-    // 2. Also sync to Server REST API
     try {
       if (typeof fetch === 'function') {
         await fetch('/api/players/init', {
@@ -142,13 +120,6 @@ export class FirebasePlayerStore extends PlayerStore {
     return profile;
   }
 
-  /**
-   * Updates player profile with new game score and power directly in Cloud Firestore.
-   * @param {string} uid
-   * @param {number} score
-   * @param {number} power
-   * @param {string} [displayName]
-   */
   async saveScore(uid, score, power, displayName = null) {
     const cleanUid = String(uid).replace(/[.#$\[\]]/g, '_');
     const numScore = parseInt(score, 10) || 0;
@@ -156,7 +127,6 @@ export class FirebasePlayerStore extends PlayerStore {
 
     let updated = null;
 
-    // 1. Primary: Cloud Firestore
     try {
       if (this.#firestore) {
         const userRef = doc(this.#firestore, 'players', cleanUid);
@@ -186,7 +156,6 @@ export class FirebasePlayerStore extends PlayerStore {
       console.warn('[FirebasePlayerStore/Firestore] saveScore error:', err);
     }
 
-    // 2. Also sync with server REST API
     try {
       if (typeof fetch === 'function') {
         const resp = await fetch('/api/players/save', {
@@ -203,7 +172,6 @@ export class FirebasePlayerStore extends PlayerStore {
       }
     } catch {}
 
-    // 3. Fallback cache
     if (!updated) {
       const cached = JSON.parse(localStorage.getItem(`fs_profile_${cleanUid}`) || '{}');
       updated = {
@@ -220,13 +188,8 @@ export class FirebasePlayerStore extends PlayerStore {
     return updated;
   }
 
-  /**
-   * Fetches top scores directly from Cloud Firestore ordered by highScore descending.
-   * @param {number} limitCount
-   * @returns {Promise<Array>}
-   */
   async topScores(limitCount = 10) {
-    // 1. Primary: Cloud Firestore
+
     try {
       if (this.#firestore) {
         const playersCol = collection(this.#firestore, 'players');
@@ -255,7 +218,6 @@ export class FirebasePlayerStore extends PlayerStore {
       console.warn('[FirebasePlayerStore/Firestore] topScores error:', err);
     }
 
-    // 2. Server API fallback
     try {
       if (typeof fetch === 'function') {
         const resp = await fetch(`/api/leaderboard?limit=${limitCount}`);
@@ -268,7 +230,6 @@ export class FirebasePlayerStore extends PlayerStore {
       }
     } catch {}
 
-    // 3. Local fallback
     try {
       const local = JSON.parse(localStorage.getItem('mermaid_arena_profiles') || '{}');
       return Object.values(local).sort((a, b) => (b.highScore || 0) - (a.highScore || 0)).slice(0, limitCount);

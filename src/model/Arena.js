@@ -1,9 +1,3 @@
-/**
- * Arena.js
- * Purpose: Game world coordinator managing space, bounds, collision, combat, and entity lifecycles.
- * Themes: Software design principles (High cohesion, low coupling), Event-driven architecture.
- * Generated with Claude Sonnet and reviewed by the student.
- */
 import { CONFIG } from '../config.js';
 import { Events } from '../core/Events.js';
 import { Mermaid } from './Mermaid.js';
@@ -16,13 +10,13 @@ export class Arena {
     this.height = CONFIG.ARENA_HEIGHT || 2000;
 
     this.player = null;
-    this.remotePlayers = new Map(); // uid -> Mermaid
-    this.aiMermaids = []; // Array of { mermaid: Mermaid, brain: AiBrain }
-    this.pearls = [];     // Array of { id, x, y, radius, value }
+    this.remotePlayers = new Map();
+    this.aiMermaids = [];
+    this.pearls = [];
     this.nextEntityId = 1;
     this.isFriendlyBattle = false;
 
-    this.slashHitsThisSwing = new Set(); // Prevents multi-hit per knife slash
+    this.slashHitsThisSwing = new Set();
   }
 
   init(playerName = 'Player', power = (CONFIG.PLAYER_START_POWER || 1), isFriendlyBattle = false, playerId = 'player-local', isHost = false) {
@@ -48,7 +42,6 @@ export class Arena {
     this.remotePlayers.clear();
     this.pearls = [];
 
-    // Only spawn AI bots in solo mode — in friendly battles, ONLY the two player accounts fight!
     if (!isFriendlyBattle) {
       this.spawnAiMermaids(CONFIG.AI_COUNT || 5);
     }
@@ -66,7 +59,7 @@ export class Arena {
         x: pos.x,
         y: pos.y,
         power: aiPower,
-        skinIndex: (i % 5) + 2, // Skins 2 to 6 (Mermaids 3 to 7)
+        skinIndex: (i % 5) + 2,
       });
       const brain = new AiBrain(mermaid);
       this.aiMermaids.push({ mermaid, brain });
@@ -79,10 +72,10 @@ export class Arena {
       const speed = 45 + Math.random() * 45;
       const species = i % 8;
       let radius = 26;
-      if (species === 3) radius = 38; // Dolphin: larger & majestic
-      else if (species === 2) radius = 32; // Sea Turtle
-      else if (species === 1 || species === 5) radius = 28; // Jellyfish & Octopus
-      else radius = 25; // Clownfish, Pufferfish, Seahorse, Angelfish
+      if (species === 3) radius = 38;
+      else if (species === 2) radius = 32;
+      else if (species === 1 || species === 5) radius = 28;
+      else radius = 25;
 
       this.pearls.push({
         id: `fish-${this.nextEntityId++}`,
@@ -128,16 +121,14 @@ export class Arena {
     }
     const allMermaids = this.getAllMermaids();
 
-    // 1. Step Player
     if (this.player) {
       this.player.step(dt);
     }
 
-    // 2. Step Remote Players with continuous 60fps exponential smoothing
     for (const remote of this.remotePlayers.values()) {
       remote.step(dt);
       if (typeof remote.targetX === 'number' && typeof remote.targetY === 'number') {
-        const factor = 1 - Math.exp(-25 * dt); // Buttery smooth 60fps tracking
+        const factor = 1 - Math.exp(-25 * dt);
         const prevX = remote.x;
         const prevY = remote.y;
         remote.x += (remote.targetX - remote.x) * factor;
@@ -156,25 +147,19 @@ export class Arena {
       }
     }
 
-    // 3. Update & Step AI
     for (const { mermaid, brain } of this.aiMermaids) {
       brain.update(dt, allMermaids, this.pearls);
       mermaid.step(dt);
     }
 
-    // 4. Update Swimming Fish (Hitpoints particles)
     this.stepFish(dt);
 
-    // 5. Contact Collisions (Bumping into an enemy counts as an attack)
     this.resolveContactAttacks();
 
-    // 6. Resolve Combat (Damage resolution, slash arcs, and kills)
     this.resolveCombat();
 
-    // 7. Collect Swimming Fish (Heal hitpoints)
     this.resolvePearls();
 
-    // 8. Respawn defeated AI mermaids to keep arena lively
     this.replenishAi();
   }
 
@@ -194,7 +179,6 @@ export class Arena {
         const dist = Math.hypot(dx, dy);
         const contactDist = m1.radius + m2.radius;
 
-        // When touching / colliding with each other, it counts as an attack!
         if (dist <= contactDist) {
           if (m1.canAttack()) {
             m1.attack();
@@ -203,7 +187,6 @@ export class Arena {
             m2.attack();
           }
 
-          // Gentle separation impulse so bodies don't stick or overlap
           if (dist > 0.001) {
             const overlap = (contactDist - dist) * 0.5;
             const nx = dx / dist;
@@ -223,10 +206,9 @@ export class Arena {
       fish.turnTimer = (fish.turnTimer || 0) - dt;
       if (fish.turnTimer <= 0) {
         fish.turnTimer = 1.2 + Math.random() * 2.0;
-        fish.facing += (Math.random() - 0.5) * 1.1; // Smooth wandering
+        fish.facing += (Math.random() - 0.5) * 1.1;
       }
 
-      // Smooth turning away from 1080p boundaries
       const margin = 80;
       if (fish.x < margin && Math.cos(fish.facing) < 0) {
         fish.facing = Math.PI - fish.facing + (Math.random() - 0.5) * 0.4;
@@ -246,7 +228,6 @@ export class Arena {
       fish.x += fish.vx * dt;
       fish.y += fish.vy * dt;
 
-      // Ensure fish stay bounded inside the 1080p box
       fish.x = Math.max(fish.radius, Math.min(this.width - fish.radius, fish.x));
       fish.y = Math.max(fish.radius, Math.min(this.height - fish.radius, fish.y));
 
@@ -274,7 +255,7 @@ export class Arena {
         const dist = Math.hypot(dx, dy);
 
         if (dist <= attackRange + victim.radius) {
-          // Direct physical contact/hit OR inside attack facing arc
+
           const isContact = dist <= attacker.radius + victim.radius;
           let inArc = false;
           if (!isContact) {
@@ -286,7 +267,7 @@ export class Arena {
 
           if (isContact || inArc) {
             this.slashHitsThisSwing.add(hitKey);
-            // Exactly 25% of victim max health per hit (takes exactly 4 hits to kill)
+
             const damage = Math.round(victim.maxHealth * 0.25);
             const dmg = victim.takeDamage(damage);
 
@@ -339,15 +320,14 @@ export class Arena {
             y: fish.y,
           });
 
-          // Respawn a new swimming sea creature in a fresh spot
           this.pearls.splice(i, 1);
           const facing = Math.random() * Math.PI * 2;
           const speed = 45 + Math.random() * 45;
           const species = Math.floor(Math.random() * 8);
           let radius = 26;
-          if (species === 3) radius = 38; // Dolphin
-          else if (species === 2) radius = 32; // Sea Turtle
-          else if (species === 1 || species === 5) radius = 28; // Jellyfish & Octopus
+          if (species === 3) radius = 38;
+          else if (species === 2) radius = 32;
+          else if (species === 1 || species === 5) radius = 28;
           else radius = 25;
 
           this.pearls.push({
@@ -372,9 +352,8 @@ export class Arena {
   }
 
   replenishAi() {
-    if (this.isFriendlyBattle) return; // In friendly battle mode, never spawn AI bots!
+    if (this.isFriendlyBattle) return;
 
-    // Filter out defeated AI mermaids to keep the entity array clean
     this.aiMermaids = this.aiMermaids.filter(ai => ai.mermaid.isAlive);
     const targetCount = CONFIG.AI_COUNT || 5;
     while (this.aiMermaids.length < targetCount) {
@@ -393,10 +372,9 @@ export class Arena {
     }
   }
 
-  // --- Remote Multiplayer Sync (Friendly Battle) ---
   syncRemotePlayer(uid, data) {
     if (!uid || !data) return;
-    if (this.player && this.player.id === uid) return; // Don't sync self as remote
+    if (this.player && this.player.id === uid) return;
 
     let remote = this.remotePlayers.get(uid);
     if (!remote) {
@@ -417,7 +395,6 @@ export class Arena {
 
     if (typeof data.skinIndex === 'number') remote.skinIndex = data.skinIndex;
 
-    // Smooth position interpolation targets (instant snap on huge teleport/spawn > 250px)
     if (typeof data.x === 'number') {
       remote.targetX = data.x;
       if (Math.hypot(data.x - remote.x, (data.y ?? remote.y) - remote.y) > 250) {
@@ -442,4 +419,3 @@ export class Arena {
     this.remotePlayers.delete(uid);
   }
 }
-

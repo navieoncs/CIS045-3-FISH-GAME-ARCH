@@ -1,9 +1,3 @@
-/**
- * HudView.js
- * Purpose: On-screen heads-up display overlay showing health, power, score, kill feed, and controls.
- * Themes: MVC (View tier — decoupled UI observer).
- * Generated with Claude Sonnet and reviewed by the student.
- */
 import { Events } from '../core/Events.js';
 
 export class HudView {
@@ -195,4 +189,3 @@ export class HudView {
     }
   }
 }
-

@@ -1,9 +1,3 @@
-/**
- * GameController.js
- * Purpose: Game loop coordinator — fixed timestep simulation, feeds input to model, synchronizes multiplayer.
- * Themes: Software design principles (Controller tier, Recycling machine pattern), Low coupling.
- * Generated with Claude Sonnet and reviewed by the student.
- */
 import { Events } from '../core/Events.js';
 import { CONFIG } from '../config.js';
 
@@ -19,7 +13,6 @@ export class GameController {
     this.lastTime = 0;
     this.animationFrameId = null;
 
-    // Multiplayer room sync
     this.currentRoomId = null;
     this.syncIntervalTimer = null;
 
@@ -54,7 +47,6 @@ export class GameController {
 
     this.input.attach();
 
-    // Start 60Hz network sync if playing in a friendly battle room
     if (this.currentRoomId && this.roomService) {
       this.#startMultiplayerSync();
     }
@@ -62,10 +54,9 @@ export class GameController {
     const loop = (currentTime) => {
       if (!this.isRunning) return;
 
-      const dt = Math.min((currentTime - this.lastTime) / 1000, 0.1); // clamp delta to 100ms
+      const dt = Math.min((currentTime - this.lastTime) / 1000, 0.1);
       this.lastTime = currentTime;
 
-      // Only advance physics and arena while actively playing
       if (this.gameModel.phase === 'playing') {
         this.input.update?.();
         this.arena.step(dt);
@@ -81,12 +72,10 @@ export class GameController {
     const uid = this.gameModel.user?.uid || 'guest';
     const myName = this.gameModel.user?.displayName || 'Mermaid';
 
-    // 1. Listen for other players in the room
     this.roomUnsubscribe = this.roomService.onRemoteState(this.currentRoomId, uid, (remoteUid, remoteData) => {
       this.arena.syncRemotePlayer(remoteUid, remoteData);
     });
 
-    // 2. Broadcast own state at 60Hz (~16.67ms refresh rate)
     const syncInterval = CONFIG.NETWORK_SYNC_INTERVAL_MS || (1000 / 60);
     this.syncIntervalTimer = setInterval(() => {
       if (!this.arena.player) return;
@@ -114,4 +103,3 @@ export class GameController {
     }
   }
 }
-

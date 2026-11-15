@@ -1,28 +1,13 @@
-/**
- * HttpFishService.js
- * Purpose: Real HTTP client for the University of Bedfordshire Fish Game API.
- * Themes: Interoperability (HTTP protocol, JSON exchange, timeout, retry, mapper isolation).
- * Generated with Claude Sonnet and reviewed by the student.
- */
 import { FishService } from './FishService.js';
 import { MockFishService } from './MockFishService.js';
 import { CONFIG } from '../config.js';
 
-/**
- * Isolated mapper: maps the raw Fish API JSON payload to our standardized Puzzle format.
- * Isolating this function ensures only one place in the entire codebase knows the API's schema.
- */
 export function mapApiResponseToPuzzle(raw) {
   if (!raw) throw new Error('Invalid Fish API response: empty');
 
-  // The Fish API response format:
-  // Live API: { "question": "https://www.sanfoh.com/uob/fish/...", "fish": 6, "chest": 5 }
-  // Legacy/mock: { "question": "...", "solution": 4, "state": "success" }
   const imageSrc = raw.question || raw.image || raw.url || raw.imageUrl;
   if (!imageSrc) throw new Error('Invalid Fish API response: missing question/image field');
 
-  // The Marc Conrad Fish API returns the solution in `raw.fish`.
-  // Support `fish`, `solution`, or `count`.
   const countRaw = raw.fish !== undefined ? raw.fish : (raw.solution !== undefined ? raw.solution : raw.count);
   let expectedCount = null;
   if (typeof countRaw === 'number') {
@@ -109,4 +94,3 @@ export class HttpFishService extends FishService {
     return false;
   }
 }
-

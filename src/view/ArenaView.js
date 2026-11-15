@@ -1,11 +1,3 @@
-/**
- * ArenaView.js
- * Purpose: Canvas-based visual rendering engine with camera tracking, realistic underwater bubbles,
- *          seabed reef stones, giant clamshell with pearl, pirate treasure chest, 8 animated sea creature species,
- *          and power-scaled mermaids.
- * Themes: MVC (View tier — pure observer listening to model/bus, never mutates state).
- * Generated with Claude Sonnet and reviewed by the student.
- */
 import { Events } from '../core/Events.js';
 import { CONFIG } from '../config.js';
 
@@ -17,10 +9,9 @@ export class ArenaView {
     this.bus = eventBus;
 
     this.camera = { x: 1000, y: 1000 };
-    this.damageTexts = []; // Floating damage/healing numbers
-    this.hitFlashes = new Map(); // id -> flashEndTime
+    this.damageTexts = [];
+    this.hitFlashes = new Map();
 
-    // In-game background image
     this.bgImage = new Image();
     this.bgImage.src = 'INGAMEBACKGROUND.jpeg';
     this.bgLoaded = false;
@@ -28,7 +19,6 @@ export class ArenaView {
       this.bgLoaded = true;
     };
 
-    // Preload all 7 mermaid character images (PNG cutouts with fallback to original JPGs)
     this.mermaidSkins = [];
     for (let i = 1; i <= 7; i++) {
       const png = new Image();
@@ -38,12 +28,6 @@ export class ArenaView {
       this.mermaidSkins.push({ png, jpg });
     }
 
-
-
-    // ============================================================
-    // Comprehensive Underwater Bubble Effect Systems
-    // ============================================================
-    // 1. Ambient Rising Water Bubbles (spanning full water depth)
     this.ambientBubbles = [];
     for (let i = 0; i < 90; i++) {
       const tier = Math.random();
@@ -62,10 +46,8 @@ export class ArenaView {
       });
     }
 
-    // 2. Swimming Wake & Cavitation Bubbles (emitted by moving mermaids and slashes)
     this.wakeBubbles = [];
 
-    // 3. Surface Pop Ripple Rings
     this.popRipples = [];
 
     this.#initResize();
@@ -84,7 +66,7 @@ export class ArenaView {
 
   #bindEvents() {
     this.bus.on(Events.MERMAID_DAMAGED, (payload) => {
-      // Add floating damage number showing -25 (-25% HP)
+
       this.damageTexts.push({
         x: payload.x,
         y: payload.y - 30,
@@ -92,12 +74,12 @@ export class ArenaView {
         life: 0.85,
         color: payload.id === 'player-local' ? '#ff5252' : '#00e5ff',
       });
-      // Set hit flash for 150ms
+
       this.hitFlashes.set(payload.id, performance.now() + 150);
     });
 
     this.bus.on(Events.PEARL_COLLECTED, (payload) => {
-      // Add floating green health recovery number
+
       this.damageTexts.push({
         x: payload.x,
         y: payload.y - 25,
@@ -127,7 +109,6 @@ export class ArenaView {
     const aHeight = CONFIG.ARENA_HEIGHT || 1080;
     const time = performance.now() * 0.001;
 
-    // Smooth camera tracking of player
     if (this.arena?.player) {
       const targetCamX = this.arena.player.x;
       const targetCamY = this.arena.player.y;
@@ -135,10 +116,8 @@ export class ArenaView {
       this.camera.y += (targetCamY - this.camera.y) * (1 - Math.exp(-8 * dt));
     }
 
-    // 1. Draw INGAMEBACKGROUND.jpeg covering the entire viewport screen
     this.drawFullScreenBackground(ctx, width, height);
 
-    // Fit the 1920x1080 arena box to the screen (never larger than 1080p, no overflow)
     const scale = Math.min(width / aWidth, height / aHeight);
     this.scale = scale;
 
@@ -153,60 +132,46 @@ export class ArenaView {
     ctx.translate(offsetX, offsetY);
     ctx.scale(scale, scale);
 
-    // 2. Draw INGAMEBACKGROUND.jpeg inside the 1920x1080 arena bounds
     if (this.bgLoaded && this.bgImage.complete && this.bgImage.naturalWidth > 0) {
       ctx.drawImage(this.bgImage, 0, 0, aWidth, aHeight);
       ctx.fillStyle = 'rgba(0, 15, 30, 0.1)';
       ctx.fillRect(0, 0, aWidth, aHeight);
     }
 
-    // 3. Background Ambient Water Bubbles (depth layer 1)
     this.drawAmbientBubbles(ctx, aWidth, aHeight, dt, time, 'back');
 
-    // 5. Arena Caustic Grid & 1080p Perimeter Boundaries
     this.drawArenaGrid(ctx);
     this.drawBoundaries(ctx);
 
-    // 6. Midground Ambient Bubbles (depth layer 2)
     this.drawAmbientBubbles(ctx, aWidth, aHeight, dt, time, 'mid');
 
-    // 8. Swimming Sea Creatures (8 distinct species matching reference picture)
     this.drawFishParticles(ctx, time);
 
-    // 9. Mermaid Swimming Wake Bubbles & Attack Cavitation
     this.updateAndDrawWakeBubbles(ctx, dt);
 
-    // 10. Draw All Mermaids
     const all = this.arena.getAllMermaids();
     for (const mermaid of all) {
       if (mermaid.isAlive) {
         this.drawMermaid(ctx, mermaid);
-        // Spawn tail wake bubbles when mermaid swims
+
         this.emitMermaidWake(mermaid, dt);
       }
     }
 
-    // 11. Foreground Ambient Bubbles (depth layer 3 - large floating bubbles)
     this.drawAmbientBubbles(ctx, aWidth, aHeight, dt, time, 'front');
 
-    // 12. Surface Bubble Pop Ripple Rings
     this.drawPopRipples(ctx, dt);
 
-    // 12. Floating Damage Numbers & Heals
     this.drawDamageTexts(ctx);
 
     ctx.restore();
   }
 
-  // ============================================================
-  // Realistic Underwater Bubble Renderer
-  // ============================================================
   drawSingleBubble(ctx, x, y, r, opacity = 1) {
     if (r <= 0) return;
     ctx.save();
     ctx.globalAlpha = Math.max(0, Math.min(1, opacity));
 
-    // 1. Crystal-clear glassy water bubble interior (fully translucent with faint refraction)
     const bodyGrad = ctx.createRadialGradient(x - r * 0.35, y - r * 0.35, r * 0.05, x, y, r);
     bodyGrad.addColorStop(0, 'rgba(255, 255, 255, 0.14)');
     bodyGrad.addColorStop(0.5, 'rgba(180, 240, 255, 0.02)');
@@ -217,18 +182,15 @@ export class ArenaView {
     ctx.arc(x, y, r, 0, Math.PI * 2);
     ctx.fill();
 
-    // 2. Delicate translucent outer bubble rim
     ctx.strokeStyle = 'rgba(190, 245, 255, 0.55)';
     ctx.lineWidth = Math.max(0.65, r * 0.065);
     ctx.stroke();
 
-    // 3. Curved specular reflection glint (top-left glassy glint)
     ctx.fillStyle = 'rgba(255, 255, 255, 0.82)';
     ctx.beginPath();
     ctx.ellipse(x - r * 0.36, y - r * 0.36, Math.max(1, r * 0.28), Math.max(0.6, r * 0.15), -Math.PI / 4, 0, Math.PI * 2);
     ctx.fill();
 
-    // 4. Secondary soft bounce reflection (bottom-right edge)
     ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
     ctx.beginPath();
     ctx.arc(x + r * 0.35, y + r * 0.35, Math.max(0.6, r * 0.12), 0, Math.PI * 2);
@@ -237,17 +199,14 @@ export class ArenaView {
     ctx.restore();
   }
 
-  // Draw ambient rising water bubbles filtered by depth layer ('back', 'mid', 'front')
   drawAmbientBubbles(ctx, aWidth, aHeight, dt, time, targetLayer) {
     for (const b of this.ambientBubbles) {
       if (b.layer !== targetLayer) continue;
 
-      // Ascend upwards with individual buoyancy speed
       b.y -= b.speed * dt;
       b.wobblePhase += b.wobbleSpeed * dt;
       b.x = b.baseX + Math.sin(b.wobblePhase) * b.wobbleAmp;
 
-      // When bubble reaches surface (top of arena), pop it into a surface ripple ring!
       if (b.y < -15) {
         if (b.r >= 6) {
           this.popRipples.push({
@@ -266,17 +225,16 @@ export class ArenaView {
     }
   }
 
-  // Emit dynamic fizzy wake bubbles behind moving mermaids
   emitMermaidWake(m, dt) {
     const spd = Math.hypot(m.vx, m.vy);
     const isDashing = Boolean(m.isDashing);
-    // When mermaid swims, attacks, or dashes, release bubble turbulence
+
     if (spd > 15 || m.isAttacking || isDashing) {
       const bubbleCount = isDashing ? 5 : (m.isAttacking ? 3 : 1);
       const tailDist = m.radius * 1.1;
 
       for (let i = 0; i < bubbleCount; i++) {
-        // Spawn behind mermaid's tail
+
         const bx = m.x - Math.cos(m.facing) * tailDist + (Math.random() - 0.5) * (isDashing ? 24 : 14);
         const by = m.y - Math.sin(m.facing) * tailDist + (Math.random() - 0.5) * (isDashing ? 24 : 14);
         const wakeSpeed = (isDashing ? 60 : 25) + Math.random() * 35;
@@ -295,7 +253,6 @@ export class ArenaView {
     }
   }
 
-  // Update & draw dynamic swimming wake & cavitation bubbles
   updateAndDrawWakeBubbles(ctx, dt) {
     for (let i = this.wakeBubbles.length - 1; i >= 0; i--) {
       const b = this.wakeBubbles[i];
@@ -308,13 +265,12 @@ export class ArenaView {
 
       b.x += b.vx * dt;
       b.y += b.vy * dt;
-      b.r += dt * 3.5; // expand slightly as water pressure drops
+      b.r += dt * 3.5;
 
       this.drawSingleBubble(ctx, b.x, b.y, b.r, b.life * 0.85);
     }
   }
 
-  // Surface Bubble Pop Ripple Rings
   drawPopRipples(ctx, dt) {
     for (let i = this.popRipples.length - 1; i >= 0; i--) {
       const rip = this.popRipples[i];
@@ -337,9 +293,6 @@ export class ArenaView {
     }
   }
 
-  // ============================================================
-  // Full-Screen Parallax Background
-  // ============================================================
   drawFullScreenBackground(ctx, width, height) {
     if (this.bgLoaded && this.bgImage.complete && this.bgImage.naturalWidth > 0) {
       const imgW = this.bgImage.naturalWidth;
@@ -409,9 +362,6 @@ export class ArenaView {
     ctx.restore();
   }
 
-  // ============================================================
-  // Swimming Sea Creatures (8 distinct species matching reference picture)
-  // ============================================================
   drawFishParticles(ctx, time) {
     for (const fish of this.arena.pearls) {
       ctx.save();
@@ -427,14 +377,12 @@ export class ArenaView {
       const species = (fish.species ?? 0) % 8;
       const wiggle = Math.sin(fish.wigglePhase || 0);
 
-      // Scale sea creatures up: dolphins & turtles especially bigger and majestic!
       let creatureScale = 1.45;
-      if (species === 3) creatureScale = 2.1;        // Dolphin: large, friendly & majestic!
-      else if (species === 2) creatureScale = 1.8;  // Sea Turtle: big shell and flippers
-      else if (species === 1 || species === 5) creatureScale = 1.55; // Jellyfish & Octopus
-      else creatureScale = 1.45;                    // Clownfish, Pufferfish, Seahorse, Angelfish
+      if (species === 3) creatureScale = 2.1;
+      else if (species === 2) creatureScale = 1.8;
+      else if (species === 1 || species === 5) creatureScale = 1.55;
+      else creatureScale = 1.45;
 
-      // Bioluminescent healing aura (glows around creature)
       ctx.save();
       ctx.shadowColor = '#00e676';
       ctx.shadowBlur = 14;
@@ -475,9 +423,9 @@ export class ArenaView {
           break;
       }
 
-      ctx.restore(); // Undo creatureScale
+      ctx.restore();
 
-      ctx.restore(); // Undo position & rotation
+      ctx.restore();
 
       ctx.save();
       ctx.font = 'bold 11px "Segoe UI", sans-serif';
@@ -490,7 +438,6 @@ export class ArenaView {
     }
   }
 
-  // 0. Cute Orange Clownfish
   drawClownfish(ctx, wiggle) {
     ctx.save();
 
@@ -561,7 +508,6 @@ export class ArenaView {
     ctx.restore();
   }
 
-  // 1. Pulsating Pink Jellyfish
   drawJellyfish(ctx, wiggle, time) {
     ctx.save();
     const pulse = 1 + Math.sin(wiggle * 2) * 0.12;
@@ -611,7 +557,6 @@ export class ArenaView {
     ctx.restore();
   }
 
-  // 2. Cute Green Sea Turtle
   drawSeaTurtle(ctx, wiggle) {
     ctx.save();
 
@@ -684,7 +629,6 @@ export class ArenaView {
     ctx.restore();
   }
 
-  // 3. Friendly Blue Dolphin
   drawDolphin(ctx, wiggle) {
     ctx.save();
 
@@ -750,7 +694,6 @@ export class ArenaView {
     ctx.restore();
   }
 
-  // 4. Chubby Pufferfish
   drawPufferfish(ctx, wiggle) {
     ctx.save();
 
@@ -816,7 +759,6 @@ export class ArenaView {
     ctx.restore();
   }
 
-  // 5. Cute Pink Octopus
   drawOctopus(ctx, wiggle, time) {
     ctx.save();
 
@@ -876,7 +818,6 @@ export class ArenaView {
     ctx.restore();
   }
 
-  // 6. Coral Pink Seahorse
   drawSeahorse(ctx, wiggle) {
     ctx.save();
     ctx.rotate(0.2);
@@ -945,7 +886,6 @@ export class ArenaView {
     ctx.restore();
   }
 
-  // 7. Striped Yellow & Black Angelfish
   drawAngelfish(ctx, wiggle) {
     ctx.save();
 
@@ -1009,32 +949,25 @@ export class ArenaView {
     this.drawFishParticles(ctx, performance.now() * 0.001);
   }
 
-  // ============================================================
-  // Mermaid Rendering (Artwork from Mermaids.jpgs, No Knife, Scaled & Fixed Bar)
-  // ============================================================
   drawMermaid(ctx, m) {
     ctx.save();
     ctx.translate(m.x, m.y);
 
     const isHit = this.hitFlashes.get(m.id) > performance.now();
 
-    // 1. Water Slash Arc when attacking
     if (m.isAttacking) {
       this.drawSlashArc(ctx, m);
     }
 
-    // 2. Facing direction & swimming dynamics
     const facing = m.facing || 0;
     const isFacingLeft = Math.abs(facing) > Math.PI / 2;
     const flipX = isFacingLeft ? -1 : 1;
 
-    // Gentle hydrodynamic tilt following vertical motion
     const swimTilt = Math.sin(facing) * 0.2;
-    // Swimming bob (smooth organic time-based wave without position-coupled micro-jitter)
+
     const entitySeed = typeof m.id === 'string' ? m.id.split('').reduce((acc, c) => acc + c.charCodeAt(0), 0) : 0;
     const swimBob = Math.sin(performance.now() * 0.0035 + entitySeed * 0.5) * 2.5;
 
-    // 3b. Hydrodynamic Speed Boost Shockwave when dashing
     if (m.isDashing) {
       ctx.save();
       ctx.shadowColor = '#00e5ff';
@@ -1047,7 +980,6 @@ export class ArenaView {
       ctx.restore();
     }
 
-    // 3c. Bioluminescent Respawn Shield Grace Period
     if (m.invulnerableTimer > 0) {
       ctx.save();
       const pulse = Math.sin(performance.now() * 0.012) * 0.3 + 0.7;
@@ -1061,14 +993,12 @@ export class ArenaView {
       ctx.restore();
     }
 
-    // 4. Render Mermaid Character Sprite from Mermaids.jpgs (1 to 7)
     const skinIdx = Math.abs(m.skinIndex ?? 0) % (this.mermaidSkins.length || 7);
     const skin = this.mermaidSkins[skinIdx];
     const sprite = (skin?.png?.complete && skin.png.naturalWidth > 0)
       ? skin.png
       : ((skin?.jpg?.complete && skin.jpg.naturalWidth > 0) ? skin.jpg : null);
 
-    // Fixed character artwork size (mermaids do NOT grow bigger)
     const spriteHeight = 185;
     const spriteAspect = (sprite && sprite.complete && sprite.naturalWidth > 0)
       ? (sprite.naturalWidth / sprite.naturalHeight)
@@ -1090,9 +1020,8 @@ export class ArenaView {
     }
     ctx.restore();
 
-    ctx.restore(); // Undo translation
+    ctx.restore();
 
-    // 5. Overhead Name & Health Bar (positioned cleanly above head without overlapping)
     this.drawOverheadBar(ctx, m, spriteHeight);
   }
 
@@ -1135,11 +1064,10 @@ export class ArenaView {
     ctx.save();
     const barWidth = Math.max(64, m.radius * 1.8);
     const barHeight = 7;
-    // Position comfortably above the mermaid sprite head (prevents overlapping)
+
     const headTop = m.y - (spriteHeight * 0.52);
     const barY = headTop - 18;
 
-    // Name tag & Power
     ctx.font = 'bold 13px "Segoe UI", sans-serif';
     ctx.textAlign = 'center';
     ctx.fillStyle = m.isPlayer ? '#00e5ff' : (m.isRemote ? '#e1bee7' : '#e0f7fa');
@@ -1147,7 +1075,6 @@ export class ArenaView {
     ctx.shadowBlur = 5;
     ctx.fillText(`${m.name} [Lv.${m.power}]`, m.x, barY - 6);
 
-    // Health bar background
     ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
     if (ctx.roundRect) {
       ctx.beginPath();
@@ -1157,7 +1084,6 @@ export class ArenaView {
       ctx.fillRect(m.x - barWidth / 2, barY, barWidth, barHeight);
     }
 
-    // Health bar fill
     const healthPercent = Math.max(0, m.health / m.maxHealth);
     ctx.fillStyle = healthPercent > 0.5 ? '#00e676' : (healthPercent > 0.25 ? '#ffea00' : '#ff1744');
     if (ctx.roundRect) {
@@ -1168,7 +1094,6 @@ export class ArenaView {
       ctx.fillRect(m.x - barWidth / 2, barY, barWidth * healthPercent, barHeight);
     }
 
-    // Speed Boost Cooldown Meter (Under health bar for the player)
     if (m.isPlayer) {
       const boostY = barY + barHeight + 3;
       const boostH = 3;

@@ -1,7 +1,3 @@
-// tests/mermaid.test.js
-// Purpose: Unit tests for Mermaid entity (stats, damage, growth, knife timing).
-// Run: node --test tests/mermaid.test.js
-// Generated with Claude Sonnet and reviewed by the student.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Mermaid } from '../src/model/Mermaid.js';
@@ -45,8 +41,7 @@ test('knife attack triggers cooldown and prevents spamming', () => {
   assert.equal(m.isAttacking, true);
   assert.equal(m.canAttack(), false);
 
-  // Stepping forward in time reduces cooldown
-  m.step(0.7); // 700ms elapsed
+  m.step(0.7);
   assert.equal(m.canAttack(), true);
   assert.equal(m.isAttacking, false);
 });
@@ -61,14 +56,10 @@ test('speed boost dash triggers cooldown, activates isDashing, and recovers afte
   assert.equal(m.isDashing, true);
   assert.equal(m.canDash(), false);
 
-  // Stepping 0.5s: dash duration (450ms) expires, but cooldown (2500ms) still active
   m.step(0.5);
   assert.equal(m.isDashing, false);
   assert.equal(m.canDash(), false);
 
-  // Stepping remaining 2.1s completes cooldown
   m.step(2.1);
   assert.equal(m.canDash(), true);
 });
-
-

@@ -6,7 +6,6 @@ import json
 import time
 from urllib.parse import urlparse, parse_qs
 
-# Persistent JSON Database file on disk (stores real players only)
 DB_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'database.json')
 
 def load_db():
@@ -17,7 +16,7 @@ def load_db():
     try:
         with open(DB_FILE, 'r', encoding='utf-8') as f:
             data = json.load(f)
-            # Prune any legacy bot players if present
+
             players = data.get('players', {})
             bot_keys = ['tidal_wave', 'coral_queen', 'deep_strike', 'pearl_hunter', 'foam_fury']
             cleaned = False
@@ -43,7 +42,6 @@ def save_db(data):
     except Exception as e:
         print('[DB] Error saving DB file:', e)
 
-# In-memory multiplayer room store: roomId -> { uid -> { data, lastSeen } }
 ROOMS = {}
 
 class GameRelayHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
@@ -63,13 +61,12 @@ class GameRelayHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
     def do_GET(self):
         parsed = urlparse(self.path)
 
-        # 1. Database: Leaderboard API
         if parsed.path == '/api/leaderboard':
             query = parse_qs(parsed.query)
             limit = int(query.get('limit', ['10'])[0])
             db = load_db()
             players_list = [p for p in db.get('players', {}).values() if not p.get('isBot')]
-            # Sort by highScore descending
+
             players_list.sort(key=lambda p: int(p.get('highScore', 0)), reverse=True)
             top_players = players_list[:limit]
 
@@ -86,7 +83,6 @@ class GameRelayHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
             self.wfile.write(body)
             return
 
-        # 1b. Fish API Relay
         if parsed.path == '/api/fish':
             try:
                 import urllib.request
@@ -103,7 +99,7 @@ class GameRelayHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
                     self.wfile.write(body)
                     return
             except Exception as e:
-                # Fallback puzzle if external API is temporarily down
+
                 fallback = {
                     'question': 'https://www.sanfoh.com/uob/fish/data/ch_784ebe_233066_006x006.png',
                     'fish': 6,
@@ -118,7 +114,6 @@ class GameRelayHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
                 self.wfile.write(body)
                 return
 
-        # 2. Database: Single Player Profile API
         if parsed.path.startswith('/api/players/'):
             clean_uid = parsed.path.split('/api/players/')[1].strip('/').replace('#', '_').replace('.', '_')
             db = load_db()
@@ -144,7 +139,6 @@ class GameRelayHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
             self.wfile.write(body)
             return
 
-        # 3. Database: View Entire Database API
         if parsed.path in ('/api/db', '/api/database'):
             db = load_db()
             body = json.dumps(db, indent=2).encode('utf-8')
@@ -155,7 +149,6 @@ class GameRelayHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
             self.wfile.write(body)
             return
 
-        # 3. Database: All Players API
         if parsed.path == '/api/players':
             db = load_db()
             players_list = list(db.get('players', {}).values())
@@ -167,7 +160,6 @@ class GameRelayHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
             self.wfile.write(body)
             return
 
-        # 4. Multiplayer Room Sync API
         if parsed.path.startswith('/api/room/'):
             room_id = parsed.path.split('/api/room/')[1].strip('/')
             query = parse_qs(parsed.query)
@@ -175,7 +167,7 @@ class GameRelayHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
 
             now = time.time()
             room = ROOMS.get(room_id, {})
-            # Active players within last 12 seconds
+
             active_players = {
                 uid: entry['data']
                 for uid, entry in room.items()
@@ -207,7 +199,6 @@ class GameRelayHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
     def do_POST(self):
         parsed = urlparse(self.path)
 
-        # 1. Database: Save / Update Player Score
         if parsed.path == '/api/players/save':
             content_length = int(self.headers.get('Content-Length', 0))
             raw_body = self.rfile.read(content_length)
@@ -252,7 +243,6 @@ class GameRelayHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
             self.wfile.write(resp)
             return
 
-        # 2. Database: Init / Register Player
         if parsed.path == '/api/players/init':
             content_length = int(self.headers.get('Content-Length', 0))
             raw_body = self.rfile.read(content_length)
@@ -294,7 +284,6 @@ class GameRelayHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
             self.wfile.write(resp)
             return
 
-        # 3. Multiplayer Room: Join / State
         if parsed.path in ('/api/room/join', '/api/room/state'):
             content_length = int(self.headers.get('Content-Length', 0))
             raw_body = self.rfile.read(content_length)
@@ -324,7 +313,6 @@ class GameRelayHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
             self.wfile.write(resp)
             return
 
-        # 4. Multiplayer Room: Leave
         if parsed.path == '/api/room/leave':
             content_length = int(self.headers.get('Content-Length', 0))
             raw_body = self.rfile.read(content_length)

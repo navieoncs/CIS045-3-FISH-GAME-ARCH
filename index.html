@@ -12,14 +12,11 @@
 </head>
 <body>
 
-  <!-- ============================================================
-       Section 1: Parallax Hero (Loading Screen)
-       ============================================================ -->
   <div id="parallax-root">
     <section class="parallax__header">
       <div class="parallax__visuals">
         <div data-parallax-layers class="parallax__layers">
-          <!-- Layer 1: Background Video (Home Screen.mp4, Full Quality) -->
+
           <video
             data-parallax-layer="1"
             class="parallax__layer-video"
@@ -31,39 +28,32 @@
             preload="auto"
           ></video>
 
-          <!-- Layer 3: Title & CTA text -->
           <div data-parallax-layer="3" class="parallax__layer-title">
             <h1 class="parallax__title">ANGRY MERMAIDS</h1>
             <p class="parallax__subtitle">An Underwater Arena Battle</p>
             <button class="btn-scroll-cta" id="scroll-cta">Click to Enter</button>
           </div>
         </div>
-        <!-- Fade gradient transitioning to dark auth section -->
+
         <div class="parallax__fade"></div>
       </div>
     </section>
   </div>
 
-  <!-- ============================================================
-       Section 2: Auth / Dashboard
-       ============================================================ -->
   <section class="auth-section" id="auth-section">
-    <!-- populated by src/loading.js -->
+
   </section>
 
-  <!-- ============================================================
-       Game Canvas (hidden until game starts)
-       ============================================================ -->
   <canvas id="game-canvas" class="game-canvas hidden"></canvas>
 
-  <!-- ============================================================
-       CDN Libraries (globals: gsap, ScrollTrigger, Lenis)
-       ============================================================ -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@studio-freight/lenis@1.0.42/dist/lenis.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js">
+</script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js">
+</script>
+  <script src="https://cdn.jsdelivr.net/npm/@studio-freight/lenis@1.0.42/dist/lenis.min.js">
+</script>
 
-  <!-- App entry point (ES module) with cache-buster -->
-  <script type="module" src="src/main.js?v=20261115_v25"></script>
+  <script type="module" src="src/main.js?v=20261115_v25">
+</script>
 </body>
 </html>

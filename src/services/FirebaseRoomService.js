@@ -1,9 +1,3 @@
-/**
- * FirebaseRoomService.js
- * Purpose: Production multiplayer synchronization using Firebase Realtime Database.
- * Themes: Interoperability (Realtime WebSocket protocol), Virtual identity (presence & session security).
- * Generated with Claude Sonnet and reviewed by the student.
- */
 import { initializeApp, getApps, getApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {
   getDatabase,
@@ -50,11 +44,10 @@ export class FirebaseRoomService extends RoomService {
       lastSeen: Date.now(),
     });
 
-    // Auto cleanup when player disconnects or closes tab
     try {
       onDisconnect(playerRef).remove();
     } catch (e) {
-      // ignore in environments without onDisconnect
+
     }
   }
 
@@ -67,7 +60,7 @@ export class FirebaseRoomService extends RoomService {
         lastSeen: Date.now(),
       });
     } catch (err) {
-      // non-blocking
+
     }
   }
 
@@ -90,8 +83,7 @@ export class FirebaseRoomService extends RoomService {
       const playerRef = ref(this.#db, `rooms/${roomId}/players/${uid}`);
       await remove(playerRef);
     } catch (err) {
-      // non-blocking
+
     }
   }
 }
-

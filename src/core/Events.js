@@ -1,9 +1,3 @@
-/**
- * Events.js
- * Purpose: Central registry of all event type constants used by the EventBus.
- * Themes: Event-driven programming — all event names in one place prevents typos.
- * Generated with Claude Sonnet and reviewed by the student.
- */
 export const Events = Object.freeze({
   INPUT_MOVE:            'input:move',
   INPUT_ATTACK:          'input:attack',

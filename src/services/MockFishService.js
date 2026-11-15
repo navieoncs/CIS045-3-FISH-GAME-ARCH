@@ -1,12 +1,5 @@
-/**
- * MockFishService.js
- * Purpose: In-memory mock of FishService using inline SVG puzzles — no network needed.
- * Themes: Interoperability (drop-in replacement for HttpFishService), Design principles (dependency inversion).
- * Generated with Claude Sonnet and reviewed by the student.
- */
 import { FishService } from './FishService.js';
 
-/** Build an SVG data URI showing `count` simple fish arranged in a grid. */
 function makeFishSvg(count) {
   const cols = Math.ceil(Math.sqrt(count));
   const cellSize = 60;
@@ -21,7 +14,7 @@ function makeFishSvg(count) {
     const row = Math.floor(i / cols);
     const cx = padding + col * cellSize + cellSize / 2;
     const cy = padding + row * cellSize + cellSize / 2;
-    // Body: ellipse; Tail: a small polygon to the left
+
     fishShapes += `
       <ellipse cx="${cx}" cy="${cy}" rx="16" ry="10" fill="#4fc3f7" stroke="#0288d1" stroke-width="1.5"/>
       <polygon points="${cx - 16},${cy - 8} ${cx - 28},${cy} ${cx - 16},${cy + 8}" fill="#0288d1"/>
@@ -45,7 +38,7 @@ const MOCK_PUZZLES = [
 ].map(p => ({ ...p, imageSrc: makeFishSvg(p.expectedCount) }));
 
 export class MockFishService extends FishService {
-  /** Returns a random puzzle after a simulated 400 ms network delay. */
+
   getPuzzle() {
     return new Promise(resolve => {
       setTimeout(() => {
@@ -55,7 +48,6 @@ export class MockFishService extends FishService {
     });
   }
 
-  /** Resolves true when the integer value of guess matches the puzzle's expectedCount. */
   async checkAnswer(puzzle, guess) {
     return parseInt(guess, 10) === puzzle.expectedCount;
   }

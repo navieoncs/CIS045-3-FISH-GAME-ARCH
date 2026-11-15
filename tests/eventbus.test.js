@@ -1,7 +1,3 @@
-// tests/eventbus.test.js
-// Purpose: Unit tests for EventBus (Observer pattern).
-// Run: node --test tests/eventbus.test.js
-// Generated with Claude Sonnet and reviewed by the student.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EventBus } from '../src/core/EventBus.js';

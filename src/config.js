@@ -1,11 +1,5 @@
-/**
- * config.js
- * Purpose: Central configuration — all tunable game numbers live here.
- * Themes: Software design principles (single source of truth for constants).
- * Generated with Claude Sonnet and reviewed by the student.
- */
 export const CONFIG = Object.freeze({
-  USE_MOCKS: false, // Set to false to use Firebase Auth and Realtime Database; true for offline mock
+  USE_MOCKS: false,
   FISH_API_URL: 'https://marcconrad.com/uob/fish/api.php',
   FIREBASE: Object.freeze({
     apiKey: "AIzaSyCuk2dJ9dkyMIDx522F8YnclJ5ETFN3zaM",
@@ -21,7 +15,7 @@ export const CONFIG = Object.freeze({
   PLAYER_START_HEALTH: 100,
   PLAYER_START_POWER: 1,
   AI_COUNT: 5,
-  KNIFE_BASE_DAMAGE: 25, // 25% of 100 HP: exactly 4 hits to kill
+  KNIFE_BASE_DAMAGE: 25,
   KNIFE_RANGE: 80,
   KNIFE_ARC_DEGREES: 60,
   KNIFE_COOLDOWN_MS: 600,
@@ -39,5 +33,5 @@ export const CONFIG = Object.freeze({
   HEALTH_SCALE_PER_POWER: 0,
   DAMAGE_SCALE_PER_POWER: 0,
   NETWORK_SYNC_HZ: 60,
-  NETWORK_SYNC_INTERVAL_MS: 1000 / 60, // 60Hz (~16.67ms) refresh rate for multiplayer network sync
+  NETWORK_SYNC_INTERVAL_MS: 1000 / 60,
 });

@@ -1,22 +1,5 @@
-/**
- * loading.js
- * Purpose: Parallax hero initialization and auth/dashboard UI rendering.
- * Themes: All four (parallax as loading screen → identity via auth → events via UI events → interoperability via service calls).
- * Generated with Claude Sonnet and reviewed by the student.
- */
-
-// ============================================================
-// Section 1: Parallax Hero (GSAP + ScrollTrigger + Lenis)
-// ============================================================
-
-/**
- * Initialises the sticky parallax hero section.
- * gsap, ScrollTrigger, and Lenis are globals injected via CDN <script> tags in index.html.
- *
- * @returns {Function} cleanup — call to kill all ScrollTriggers and destroy Lenis.
- */
 export function initParallax() {
-  // gsap and ScrollTrigger are globals from CDN script tags
+
   gsap.registerPlugin(ScrollTrigger);
 
   const triggerEl = document.querySelector('[data-parallax-layers]');
@@ -27,7 +10,7 @@ export function initParallax() {
       trigger: triggerEl,
       start: '0% 0%',
       end: '100% 0%',
-      scrub: 1, // Fluid smoothing between scroll position and animation
+      scrub: 1,
     }
   });
 
@@ -44,7 +27,6 @@ export function initParallax() {
     );
   });
 
-  // Lenis smooth scrolling with optimized easing
   const lenis = new Lenis({
     duration: 1.2,
     easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
@@ -54,13 +36,11 @@ export function initParallax() {
   gsap.ticker.add((time) => { lenis.raf(time * 1000); });
   gsap.ticker.lagSmoothing(0);
 
-  // Ensure video autoplays smoothly
   const video = triggerEl.querySelector('video');
   if (video) {
     video.play().catch(() => {});
   }
 
-  // CTA button: use Lenis scrollTo for buttery-smooth transition
   const cta = document.getElementById('scroll-cta');
   if (cta) {
     cta.addEventListener('click', () => {
@@ -77,16 +57,11 @@ export function initParallax() {
   };
 }
 
-// ============================================================
-// Section 2: Auth / Dashboard UI
-// ============================================================
-
-// Unique in-memory runtime ID per browser tab/window to prevent ID collision in multiplayer
 const RUNTIME_TAB_ID = 'tab_' + Math.random().toString(36).substring(2, 9) + '_' + Math.floor(Math.random() * 1000);
 
 export function getOrCreatePlayer(authService = null) {
   const baseUser = authService?.currentUser;
-  
+
   if (baseUser) {
     return {
       uid: `${baseUser.uid}#${RUNTIME_TAB_ID}`,
@@ -111,18 +86,10 @@ export function getOrCreatePlayer(authService = null) {
   };
 }
 
-/**
- * Builds and injects the auth card + dashboard card into #auth-section,
- * then wires up all event listeners and delegates to authService / playerStore.
- *
- * @param {object|null} authService  - Service with login(), register(), logout(), onAuthChange()
- * @param {object|null} playerStore  - Service with getProfile(uid), initProfile(uid, displayName)
- */
 export function initAuth(authService, playerStore) {
   const authSection = document.getElementById('auth-section');
   if (!authSection) return;
 
-  // ── Inject HTML ─────────────────────────────────────────────────
   authSection.innerHTML = `
     <!-- Auth Card -->
     <div class="auth-card" id="auth-card">
@@ -384,7 +351,6 @@ export function initAuth(authService, playerStore) {
     </div>
   `;
 
-  // ── Element references ──────────────────────────────────────────
   const authCard      = authSection.querySelector('#auth-card');
   const dashCard      = authSection.querySelector('#dashboard-card');
   const loginForm     = authSection.querySelector('#login-form');
@@ -417,9 +383,6 @@ export function initAuth(authService, playerStore) {
   const btnJoinRoom       = authSection.querySelector('#btn-join-room');
   const joinRoomCode      = authSection.querySelector('#join-room-code');
 
-  // ── Helpers ─────────────────────────────────────────────────────
-
-  /** Show the auth card, hide the dashboard card. */
   function showAuth() {
     authCard.classList.remove('hidden');
     dashCard.classList.add('hidden');
@@ -427,12 +390,6 @@ export function initAuth(authService, playerStore) {
     registerError.textContent = '';
   }
 
-  /**
-   * Show the dashboard for a logged-in (or guest) user.
-   * Fetches profile from playerStore if available.
-   *
-   * @param {object} user - { uid, displayName, isGuest? }
-   */
   async function showDashboard(user) {
     authCard.classList.add('hidden');
     dashCard.classList.remove('hidden');
@@ -442,19 +399,16 @@ export function initAuth(authService, playerStore) {
       : (user.displayName || user.email?.split('@')[0] || 'Mermaid Combatant');
     welcomeText.textContent = greeting;
 
-    // Default stats while loading
     statHighScore.textContent = '—';
     statGames.textContent     = '—';
     statPower.textContent     = '—';
 
-    // Load profile from store (works for both registered and guest users)
     if (playerStore) {
       try {
         const saveUid = user.accountUid || (user.uid ? user.uid.replace(/#.*/, '') : 'guest_player');
         const safeUid = String(saveUid).replace(/[.#$\[\]]/g, '_');
         const displayName = user.displayName || user.email?.split('@')[0] || (user.isGuest ? 'Guest Mermaid' : 'Mermaid Combatant');
 
-        // Automatically ensure this user profile exists in database
         if (playerStore.initProfile) {
           playerStore.initProfile(safeUid, displayName, user.email || '').catch(() => {});
         }
@@ -485,12 +439,10 @@ export function initAuth(authService, playerStore) {
     }
   }
 
-  /** Show an error message on the specified form. */
   function setError(el, msg) {
     el.textContent = msg;
   }
 
-  // ── Tab Switching ──────────────────────────────────────────────
   tabBtns.forEach(btn => {
     btn.addEventListener('click', () => {
       const tab = btn.dataset.tab;
@@ -508,7 +460,6 @@ export function initAuth(authService, playerStore) {
     });
   });
 
-  // ── Password Visibility Toggles ────────────────────────────────
   const toggleBtns = authSection.querySelectorAll('.btn-toggle-password');
   toggleBtns.forEach(btn => {
     btn.addEventListener('click', () => {
@@ -527,7 +478,6 @@ export function initAuth(authService, playerStore) {
     });
   });
 
-  // ── Real-time Password Requirements Feedback ───────────────────
   const regPasswordInput = registerForm.querySelector('#reg-password');
   const reqLength = registerForm.querySelector('#req-length');
   if (regPasswordInput && reqLength) {
@@ -548,7 +498,6 @@ export function initAuth(authService, playerStore) {
     });
   }
 
-  // ── Login Form ─────────────────────────────────────────────────
   loginForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     setError(loginError, '');
@@ -580,7 +529,6 @@ export function initAuth(authService, playerStore) {
     }
   });
 
-  // ── Register Form ──────────────────────────────────────────────
   registerForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     setError(registerError, '');
@@ -642,7 +590,6 @@ export function initAuth(authService, playerStore) {
     }
   });
 
-  // ── Guest Button ───────────────────────────────────────────────
   guestBtn.addEventListener('click', async () => {
     if (authService?.loginAnonymous) {
       await authService.loginAnonymous().catch(() => {});
@@ -656,7 +603,6 @@ export function initAuth(authService, playerStore) {
     showDashboard(guestUser);
   });
 
-  // ── Auth State Observer ────────────────────────────────────────
   if (authService?.onAuthChange) {
     authService.onAuthChange(user => {
       if (user) {
@@ -667,7 +613,6 @@ export function initAuth(authService, playerStore) {
     });
   }
 
-  // ── Dashboard: Play with Friends ──────────────────────────────
   btnFriends.addEventListener('click', () => {
     friendsOverlay.classList.remove('hidden');
   });
@@ -676,7 +621,6 @@ export function initAuth(authService, playerStore) {
     friendsOverlay.classList.add('hidden');
   });
 
-  // Create Room code generator
   btnCreateRoom.addEventListener('click', () => {
     const code = 'ARENA-' + Math.floor(1000 + Math.random() * 9000);
     createdRoomCode.textContent = code;
@@ -694,7 +638,6 @@ export function initAuth(authService, playerStore) {
     });
   }
 
-  // Copy Room Link to clipboard
   btnCopyCode.addEventListener('click', async () => {
     const code = createdRoomCode.textContent;
     const roomUrl = `${window.location.origin}${window.location.pathname}?room=${code}`;
@@ -707,7 +650,6 @@ export function initAuth(authService, playerStore) {
     }
   });
 
-  // Join Room
   btnJoinRoom.addEventListener('click', () => {
     const code = joinRoomCode.value.trim();
     if (!code) {
@@ -718,25 +660,21 @@ export function initAuth(authService, playerStore) {
     document.dispatchEvent(new CustomEvent('room:join', { detail: { roomId: code }, bubbles: true }));
   });
 
-  // Close friends overlay when clicking outside
   friendsOverlay.addEventListener('click', (e) => {
     if (e.target === friendsOverlay) {
       friendsOverlay.classList.add('hidden');
     }
   });
 
-  // ── Dashboard: Solo Arena ──────────────────────────────────────
   btnSolo.addEventListener('click', () => {
     document.dispatchEvent(new CustomEvent('game:start', { bubbles: true }));
   });
 
-  // ── Auth Refresh Listener (triggered upon game exit to refresh high score)
   document.addEventListener('auth:refresh', () => {
     const player = getOrCreatePlayer(authService);
     showDashboard(player);
   });
 
-  // ── Dashboard: Leaderboard ─────────────────────────────────────
   btnLeaderboard.addEventListener('click', async () => {
     lbList.innerHTML = '';
 
@@ -745,7 +683,6 @@ export function initAuth(authService, playerStore) {
     const cleanCurrentUid = String(saveUid).replace(/[.#$\[\]]/g, '_');
     const currentName = currentUser.displayName || 'Player';
 
-    // 1. Fetch top scores from server database
     let profiles = [];
     if (playerStore?.topScores) {
       try {
@@ -755,7 +692,6 @@ export function initAuth(authService, playerStore) {
       }
     }
 
-    // 2. Also ensure current player's profile from database is loaded
     let myProfile = null;
     if (playerStore?.loadProfile) {
       try {
@@ -765,7 +701,6 @@ export function initAuth(authService, playerStore) {
 
     const entriesMap = new Map();
 
-    // 1. Merge real database profiles (excluding bots)
     if (Array.isArray(profiles)) {
       profiles.forEach(p => {
         if (p.isBot || p.uid === 'tidal_wave' || p.uid === 'coral_queen' || p.uid === 'deep_strike' || p.uid === 'pearl_hunter' || p.uid === 'foam_fury') return;
@@ -776,7 +711,6 @@ export function initAuth(authService, playerStore) {
       });
     }
 
-    // 2. Ensure current player's profile is in the leaderboard
     if (myProfile) {
       entriesMap.set(cleanCurrentUid, {
         uid: cleanCurrentUid,
@@ -791,7 +725,6 @@ export function initAuth(authService, playerStore) {
       });
     }
 
-    // 3. Also include locally saved real profiles (excluding bots)
     try {
       const localProfiles = JSON.parse(localStorage.getItem('mermaid_arena_profiles') || '{}');
       Object.values(localProfiles).forEach(lp => {
@@ -816,7 +749,6 @@ export function initAuth(authService, playerStore) {
       lbList.appendChild(emptyDiv);
     }
 
-    // Top 10 entries
     const top10 = allSorted.slice(0, 10);
     let myEntryInTop10 = false;
 
@@ -837,7 +769,6 @@ export function initAuth(authService, playerStore) {
       lbList.appendChild(div);
     });
 
-    // If current player is ranked beyond top 10, display a divider and their personal rank card!
     if (!myEntryInTop10 && myProfile && (myProfile.highScore || 0) > 0) {
       const myRank = allSorted.findIndex(e => e.uid === cleanCurrentUid || e.name === currentName) + 1;
       const myScore = myProfile.highScore;
@@ -867,14 +798,12 @@ export function initAuth(authService, playerStore) {
     lbOverlay.classList.add('hidden');
   });
 
-  // Close overlay when clicking outside the panel
   lbOverlay.addEventListener('click', (e) => {
     if (e.target === lbOverlay) {
       lbOverlay.classList.add('hidden');
     }
   });
 
-  // Close overlay with Escape key
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       if (!lbOverlay.classList.contains('hidden')) lbOverlay.classList.add('hidden');
@@ -882,7 +811,6 @@ export function initAuth(authService, playerStore) {
     }
   });
 
-  // ── Dashboard: Logout ──────────────────────────────────────────
   btnLogout.addEventListener('click', async () => {
     if (authService?.logout) {
       try {
@@ -891,7 +819,7 @@ export function initAuth(authService, playerStore) {
         console.warn('[initAuth] Logout error:', err);
       }
     }
-    // Always return to auth screen
+
     showAuth();
   });
 }

@@ -1,9 +1,3 @@
-/**
- * FirebaseAuthService.js
- * Purpose: Production authentication using Firebase Auth (email + password).
- * Themes: Virtual identity (identity tokens, session state), Interoperability (Firebase Web SDK via CDN).
- * Generated with Claude Sonnet and reviewed by the student.
- */
 import { initializeApp, getApps, getApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {
   getAuth,
@@ -118,4 +112,3 @@ export class FirebaseAuthService extends AuthService {
     });
   }
 }
-

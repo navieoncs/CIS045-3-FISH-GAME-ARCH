@@ -1,9 +1,3 @@
-/**
- * RespawnController.js
- * Purpose: Coordinates the Fish API fish-counting puzzle, 10s countdown, and player lifecycle.
- * Themes: Event-driven programming (Finite state machine, guards, time events), Interoperability (Fish API).
- * Generated with Claude Sonnet and reviewed by the student.
- */
 import { Events } from '../core/Events.js';
 import { StateMachine } from '../core/StateMachine.js';
 import { CONFIG } from '../config.js';
@@ -119,7 +113,7 @@ export class RespawnController {
     } catch (err) {
       console.warn('[RespawnController] Puzzle fetch failed:', err);
       this.bus.emit(Events.PUZZLE_FAILED_TO_LOAD, err);
-      // Timeout immediately if offline puzzle also fails
+
       this.fsm.transition('timer:timeout');
     }
   }
@@ -148,7 +142,7 @@ export class RespawnController {
   }
 
   #onRespawnSuccess() {
-    // Respawn with full health, keeping existing power!
+
     const safePos = this.arena.findSafeSpawnPosition();
     this.arena.player.x = safePos.x;
     this.arena.player.y = safePos.y;
@@ -160,7 +154,7 @@ export class RespawnController {
     this.arena.player.attackDuration = 0;
     this.arena.player.dashCooldown = 0;
     this.arena.player.dashDuration = 0;
-    this.arena.player.invulnerableTimer = 2.0; // 2 seconds spawn immunity
+    this.arena.player.invulnerableTimer = 2.0;
     this.arena.slashHitsThisSwing?.clear();
 
     this.bus.emit(Events.RESPAWN_SUCCEEDED, {
@@ -180,7 +174,7 @@ export class RespawnController {
   }
 
   #onGameOver() {
-    // Save high score to store when player does not count the fish or times out
+
     if (this.playerStore && this.gameModel.user) {
       const user = this.gameModel.user;
       const saveUid = user.accountUid || (user.uid ? user.uid.replace(/#.*/, '') : 'guest_player');
@@ -224,4 +218,3 @@ export class RespawnController {
     this.fsm.destroy();
   }
 }
-

@@ -1,9 +1,3 @@
-/**
- * GameModel.js
- * Purpose: Game session progression, score, kills, game state, and high-level scoring rules.
- * Themes: Software design principles (Separation of concerns, Model in MVC), Event-driven programming.
- * Generated with Claude Sonnet and reviewed by the student.
- */
 import { Events } from '../core/Events.js';
 
 export class GameModel {
@@ -11,7 +5,7 @@ export class GameModel {
     this.bus = eventBus;
     this.score = 0;
     this.kills = 0;
-    this.phase = 'lobby'; // 'lobby' | 'playing' | 'counting' | 'gameover'
+    this.phase = 'lobby';
     this.user = null;
 
     this.#bindEvents();
@@ -54,4 +48,3 @@ export class GameModel {
     this.phase = 'lobby';
   }
 }
-

@@ -1,10 +1,3 @@
-/**
- * InputController.js
- * Purpose: Captures user mouse input to steer the mermaid towards the cursor.
- *          WASD movement removed in favor of pure mouse-driven swimming.
- * Themes: Event-driven programming (User events -> Game events), MVC (Controller tier).
- * Generated with Claude Sonnet and reviewed by the student.
- */
 import { Events } from '../core/Events.js';
 
 export class InputController {
@@ -31,25 +24,25 @@ export class InputController {
     };
 
     this.onMouseDown = (e) => {
-      if (e.button === 0) { // Left click: active slash
+      if (e.button === 0) {
         this.bus.emit(Events.INPUT_ATTACK);
-      } else if (e.button === 2) { // Right click: speed boost dash
+      } else if (e.button === 2) {
         e.preventDefault();
         this.bus.emit(Events.INPUT_DASH);
       }
     };
 
     this.onContextMenu = (e) => {
-      e.preventDefault(); // Prevent browser right-click context menu
+      e.preventDefault();
       this.bus.emit(Events.INPUT_DASH);
     };
 
     this.onKeyDown = (e) => {
-      // Do not intercept keystrokes when typing into input fields (e.g. puzzle modal)
+
       if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) {
         return;
       }
-      // Shift key or Space can also trigger speed boost dash
+
       if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'Space') {
         e.preventDefault();
         this.bus.emit(Events.INPUT_DASH);
@@ -80,7 +73,6 @@ export class InputController {
 
     this.facingAngle = Math.atan2(dy, dx);
 
-    // Deadzone: stop moving when cursor is directly over the mermaid center (prevents vibrating)
     const deadZone = 18 * scale;
     const rampDist = 110 * scale;
 
@@ -120,5 +112,3 @@ export class InputController {
     window.removeEventListener('keydown', this.onKeyDown);
   }
 }
-
-

@@ -1,15 +1,8 @@
-/**
- * LocalPlayerStore.js
- * Purpose: localStorage-backed mock of PlayerStore — persists profiles and scores without Firebase.
- * Themes: Virtual identity (high scores tied to user uid), Design principles (drop-in replacement).
- * Generated with Claude Sonnet and reviewed by the student.
- */
 import { PlayerStore } from './PlayerStore.js';
 
 const PROFILES_KEY = 'mermaid_arena_profiles';
 
 export class LocalPlayerStore extends PlayerStore {
-  // ── helpers ──────────────────────────────────────────────────────────────
 
   #getProfiles() {
     return JSON.parse(localStorage.getItem(PROFILES_KEY) || '{}');
@@ -19,14 +12,6 @@ export class LocalPlayerStore extends PlayerStore {
     localStorage.setItem(PROFILES_KEY, JSON.stringify(profiles));
   }
 
-  // ── PlayerStore interface ─────────────────────────────────────────────────
-
-  /**
-   * Initializes or updates profile for uid.
-   * @param {string} uid
-   * @param {string} displayName
-   * @param {string} [email]
-   */
   async initProfile(uid, displayName, email = '') {
     const cleanUid = String(uid).replace(/[.#$\[\]]/g, '_');
     try {
@@ -54,11 +39,6 @@ export class LocalPlayerStore extends PlayerStore {
     return existing;
   }
 
-  /**
-   * Returns the existing profile for uid, or creates and saves a default one.
-   * @param {string} uid
-   * @returns {Promise<Object>}
-   */
   async loadProfile(uid) {
     const cleanUid = String(uid).replace(/[.#$\[\]]/g, '_');
     try {
@@ -86,13 +66,6 @@ export class LocalPlayerStore extends PlayerStore {
     return { ...profiles[cleanUid] };
   }
 
-  /**
-   * Updates the profile for uid: increments gamesPlayed, updates highScore and bestPower if improved.
-   * @param {string} uid
-   * @param {number} score
-   * @param {number} power
-   * @param {string} [displayName]
-   */
   async saveScore(uid, score, power, displayName = null) {
     const cleanUid = String(uid).replace(/[.#$\[\]]/g, '_');
     try {
@@ -123,11 +96,6 @@ export class LocalPlayerStore extends PlayerStore {
     return profile;
   }
 
-  /**
-   * Returns up to `limit` profiles sorted by highScore descending.
-   * @param {number} limit
-   * @returns {Promise<Array>}
-   */
   async topScores(limit = 10) {
     try {
       if (typeof fetch === 'function') {

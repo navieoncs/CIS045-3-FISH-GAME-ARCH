@@ -1,9 +1,3 @@
-/**
- * MockAuthService.js
- * Purpose: localStorage-backed mock of AuthService — no Firebase required during development.
- * Themes: Virtual identity (simulated user accounts), Design principles (drop-in replacement).
- * Generated with Claude Sonnet and reviewed by the student.
- */
 import { AuthService } from './AuthService.js';
 
 const USERS_KEY   = 'mermaid_arena_users';
@@ -11,8 +5,6 @@ const CURRENT_KEY = 'mermaid_arena_current_user';
 
 export class MockAuthService extends AuthService {
   #listeners = [];
-
-  // ── helpers ──────────────────────────────────────────────────────────────
 
   #getUsers() {
     return JSON.parse(localStorage.getItem(USERS_KEY) || '{}');
@@ -27,8 +19,6 @@ export class MockAuthService extends AuthService {
     this.#listeners.forEach(cb => cb(user));
   }
 
-  // ── AuthService interface ─────────────────────────────────────────────────
-
   get currentUser() {
     return JSON.parse(localStorage.getItem(CURRENT_KEY)) || null;
   }
@@ -40,7 +30,7 @@ export class MockAuthService extends AuthService {
       uid: `mock-${Date.now()}`,
       email,
       displayName,
-      password, // plaintext — mock only, never do this in production
+      password,
     };
     users[email] = user;
     this.#saveUsers(users);
@@ -62,11 +52,6 @@ export class MockAuthService extends AuthService {
     this.#setCurrentUser(null);
   }
 
-  /**
-   * Registers a callback fired on every auth state change.
-   * Immediately calls cb with the current user.
-   * @returns {Function} unsubscribe
-   */
   onAuthChange(callback) {
     this.#listeners.push(callback);
     callback(this.currentUser);

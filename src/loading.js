@@ -420,25 +420,41 @@ export function initAuth(authService, playerStore) {
     statGames.textContent     = '—';
     statPower.textContent     = '—';
 
-    // Load profile from store (skip for guest)
-    if (!user.isGuest && playerStore) {
+    // Load profile from store (works for both registered and guest users)
+    if (playerStore) {
       try {
-        // LocalPlayerStore uses loadProfile(); FirebasePlayerStore may use getProfile()
+        const saveUid = user.accountUid || (user.uid ? user.uid.replace(/#.*/, '') : 'guest_player');
+        const safeUid = String(saveUid).replace(/[.#$\[\]]/g, '_');
+        const displayName = user.displayName || user.email?.split('@')[0] || (user.isGuest ? 'Guest Mermaid' : 'Mermaid Combatant');
+
+        // Automatically ensure this user profile exists in database
+        if (playerStore.initProfile) {
+          playerStore.initProfile(safeUid, displayName, user.email || '').catch(() => {});
+        }
+
         const loader = playerStore.loadProfile ?? playerStore.getProfile;
-        const profile = loader ? await loader.call(playerStore, user.uid) : null;
-        statHighScore.textContent = profile?.highScore    ?? 0;
-        statGames.textContent     = profile?.gamesPlayed  ?? 0;
-        statPower.textContent     = profile?.bestPower    ?? 1;
+        let profile = loader ? await loader.call(playerStore, safeUid) : null;
+        if (!profile || profile.highScore === undefined || profile.highScore === 0) {
+          try {
+            const localProfiles = JSON.parse(localStorage.getItem('mermaid_arena_profiles') || '{}');
+            if (localProfiles[safeUid]) {
+              profile = localProfiles[safeUid];
+            }
+          } catch {}
+        }
+        statHighScore.textContent = (profile?.highScore || 0).toLocaleString();
+        statGames.textContent     = (profile?.gamesPlayed || 0).toLocaleString();
+        statPower.textContent     = profile?.bestPower || 1;
       } catch (err) {
         console.warn('[initAuth] Could not load player profile:', err);
-        statHighScore.textContent = '—';
-        statGames.textContent     = '—';
-        statPower.textContent     = '—';
+        statHighScore.textContent = '0';
+        statGames.textContent     = '0';
+        statPower.textContent     = '1';
       }
-    } else if (user.isGuest) {
-      statHighScore.textContent = 'N/A';
-      statGames.textContent     = 'N/A';
-      statPower.textContent     = 'N/A';
+    } else {
+      statHighScore.textContent = '0';
+      statGames.textContent     = '0';
+      statPower.textContent     = '1';
     }
   }
 
@@ -526,8 +542,16 @@ export function initAuth(authService, playerStore) {
   });
 
   // ── Guest Button ───────────────────────────────────────────────
-  guestBtn.addEventListener('click', () => {
+  guestBtn.addEventListener('click', async () => {
+    if (authService?.loginAnonymous) {
+      await authService.loginAnonymous().catch(() => {});
+    }
     const guestUser = getOrCreatePlayer(authService);
+    if (playerStore) {
+      const saveUid = guestUser.accountUid || (guestUser.uid ? guestUser.uid.replace(/#.*/, '') : 'guest_player');
+      const safeUid = String(saveUid).replace(/[.#$\[\]]/g, '_');
+      await playerStore.initProfile(safeUid, guestUser.displayName).catch(() => {});
+    }
     showDashboard(guestUser);
   });
 
@@ -605,52 +629,135 @@ export function initAuth(authService, playerStore) {
     document.dispatchEvent(new CustomEvent('game:start', { bubbles: true }));
   });
 
+  // ── Auth Refresh Listener (triggered upon game exit to refresh high score)
+  document.addEventListener('auth:refresh', () => {
+    const player = getOrCreatePlayer(authService);
+    showDashboard(player);
+  });
+
   // ── Dashboard: Leaderboard ─────────────────────────────────────
   btnLeaderboard.addEventListener('click', async () => {
-    // Populate with mock / store data
     lbList.innerHTML = '';
 
-    const mockEntries = [
-      { rank: 1, name: 'TidalWave',  score: 9850 },
-      { rank: 2, name: 'CoralQueen', score: 7420 },
-      { rank: 3, name: 'DeepStrike', score: 6600 },
-      { rank: 4, name: 'PearlHunter',score: 5100 },
-      { rank: 5, name: 'FoamFury',   score: 3900 },
-    ];
+    const currentUser = getOrCreatePlayer(authService);
+    const saveUid = currentUser.accountUid || (currentUser.uid ? currentUser.uid.replace(/#.*/, '') : 'guest_player');
+    const cleanCurrentUid = String(saveUid).replace(/[.#$\[\]]/g, '_');
+    const currentName = currentUser.displayName || 'Player';
 
-    // Try loading from playerStore if available
-    let entries = mockEntries;
+    // 1. Fetch top scores from server database
+    let profiles = [];
     if (playerStore?.topScores) {
       try {
-        const profiles = await playerStore.topScores(5);
-        if (profiles?.length) {
-          entries = profiles.map((p, i) => ({
-            rank: i + 1,
-            name: p.displayName ?? p.uid,
-            score: p.highScore ?? 0,
-          }));
-        }
-      } catch {
-        entries = mockEntries;
-      }
-    } else if (playerStore?.getLeaderboard) {
-      try {
-        entries = await playerStore.getLeaderboard();
-      } catch {
-        entries = mockEntries;
+        profiles = await playerStore.topScores(20);
+      } catch (e) {
+        console.warn('Leaderboard topScores error:', e);
       }
     }
 
-    entries.forEach(entry => {
+    // 2. Also ensure current player's profile from database is loaded
+    let myProfile = null;
+    if (playerStore?.loadProfile) {
+      try {
+        myProfile = await playerStore.loadProfile(cleanCurrentUid);
+      } catch {}
+    }
+
+    const entriesMap = new Map();
+
+    // 1. Merge real database profiles (excluding bots)
+    if (Array.isArray(profiles)) {
+      profiles.forEach(p => {
+        if (p.isBot || p.uid === 'tidal_wave' || p.uid === 'coral_queen' || p.uid === 'deep_strike' || p.uid === 'pearl_hunter' || p.uid === 'foam_fury') return;
+        const uidKey = p.uid || p.displayName;
+        const name = p.displayName || p.uid || 'Player';
+        const score = p.highScore || 0;
+        entriesMap.set(uidKey, { uid: p.uid, name, score });
+      });
+    }
+
+    // 2. Ensure current player's profile is in the leaderboard
+    if (myProfile) {
+      entriesMap.set(cleanCurrentUid, {
+        uid: cleanCurrentUid,
+        name: myProfile.displayName || currentName,
+        score: myProfile.highScore || 0,
+      });
+    } else {
+      entriesMap.set(cleanCurrentUid, {
+        uid: cleanCurrentUid,
+        name: currentName,
+        score: 0,
+      });
+    }
+
+    // 3. Also include locally saved real profiles (excluding bots)
+    try {
+      const localProfiles = JSON.parse(localStorage.getItem('mermaid_arena_profiles') || '{}');
+      Object.values(localProfiles).forEach(lp => {
+        if (lp.isBot || lp.uid === 'tidal_wave' || lp.uid === 'coral_queen' || lp.uid === 'deep_strike' || lp.uid === 'pearl_hunter' || lp.uid === 'foam_fury') return;
+        const uidKey = lp.uid || lp.displayName;
+        const name = lp.displayName || lp.uid;
+        const score = lp.highScore || 0;
+        if (!entriesMap.has(uidKey) || entriesMap.get(uidKey).score < score) {
+          entriesMap.set(uidKey, { uid: lp.uid, name, score });
+        }
+      });
+    } catch {}
+
+    const allSorted = Array.from(entriesMap.values())
+      .sort((a, b) => b.score - a.score)
+      .map((entry, idx) => ({ ...entry, rank: idx + 1 }));
+
+    if (allSorted.length === 0) {
+      const emptyDiv = document.createElement('div');
+      emptyDiv.style.cssText = 'text-align: center; color: #80deea; padding: 1.5rem 0; font-size: 0.95rem;';
+      emptyDiv.textContent = 'No player scores yet. Play a game to set the top score!';
+      lbList.appendChild(emptyDiv);
+    }
+
+    // Top 10 entries
+    const top10 = allSorted.slice(0, 10);
+    let myEntryInTop10 = false;
+
+    top10.forEach(entry => {
+      const isMe = (entry.uid === cleanCurrentUid || entry.name === currentName);
+      if (isMe) myEntryInTop10 = true;
+
       const div = document.createElement('div');
-      div.className = 'leaderboard-entry';
+      div.className = `leaderboard-entry ${isMe ? 'is-me' : ''}`;
       div.innerHTML = `
-        <span class="leaderboard-rank">${entry.rank}</span>
-        <span class="leaderboard-name">${entry.name}</span>
+        <span class="leaderboard-rank">#${entry.rank}</span>
+        <span class="leaderboard-name">
+          ${entry.name}
+          ${isMe ? '<span class="leaderboard-you-badge">YOU</span>' : ''}
+        </span>
         <span class="leaderboard-score">${entry.score.toLocaleString()}</span>
       `;
       lbList.appendChild(div);
     });
+
+    // If current player is ranked beyond top 10, display a divider and their personal rank card!
+    if (!myEntryInTop10 && myProfile && (myProfile.highScore || 0) > 0) {
+      const myRank = allSorted.findIndex(e => e.uid === cleanCurrentUid || e.name === currentName) + 1;
+      const myScore = myProfile.highScore;
+
+      const divider = document.createElement('div');
+      divider.className = 'leaderboard-divider';
+      divider.textContent = '── YOUR RANKING ──';
+      lbList.appendChild(divider);
+
+      const myDiv = document.createElement('div');
+      myDiv.className = 'leaderboard-entry is-me';
+      myDiv.innerHTML = `
+        <span class="leaderboard-rank">#${myRank > 0 ? myRank : allSorted.length + 1}</span>
+        <span class="leaderboard-name">
+          ${currentName}
+          <span class="leaderboard-you-badge">YOU</span>
+        </span>
+        <span class="leaderboard-score">${myScore.toLocaleString()}</span>
+      `;
+      lbList.appendChild(myDiv);
+    }
 
     lbOverlay.classList.remove('hidden');
   });

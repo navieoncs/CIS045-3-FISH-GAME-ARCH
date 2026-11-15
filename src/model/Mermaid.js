@@ -16,11 +16,13 @@ export class Mermaid {
     power = CONFIG.PLAYER_START_POWER || 1,
     isPlayer = false,
     isRemote = false,
+    skinIndex = 0,
   } = {}) {
     this.id = id;
     this.name = name;
     this.isPlayer = isPlayer;
     this.isRemote = isRemote;
+    this.skinIndex = skinIndex;
 
     this.x = x;
     this.y = y;
@@ -29,27 +31,47 @@ export class Mermaid {
     this.facing = facing; // Radians: 0 = right, PI/2 = down, etc.
 
     this.power = power;
-    this.maxHealth = this.#calculateMaxHealth(power);
+    this.maxHealth = CONFIG.PLAYER_START_HEALTH || 100;
     this.health = this.maxHealth;
-    this.knifeDamage = this.#calculateDamage(power);
-    this.radius = 25 + (power - 1) * 3;
-    this.speed = Math.max(140, 220 - (power - 1) * 5); // Larger mermaids are slightly heavier
+    this.knifeDamage = CONFIG.KNIFE_BASE_DAMAGE || 25; // 25% of max health per hit
+    this.radius = 38; // Constant size: mermaids do NOT get bigger
+    this.speed = 280; // Fast responsive swimming speed
 
     this.attackCooldown = 0; // ms remaining before can slash again
     this.isAttacking = false;
     this.attackDuration = 0; // timer for the visual slash arc
+    this.swingId = 1; // Unique swing counter to prevent multi-hit within one slash
+
+    this.dashCooldown = 0; // ms remaining before can speed boost again
+    this.dashDuration = 0; // ms remaining of active speed boost
+    this.maxDashCooldown = 2500; // 2.5s cooldown
   }
 
   #calculateMaxHealth(power) {
-    return CONFIG.PLAYER_START_HEALTH + (power - 1) * (CONFIG.HEALTH_SCALE_PER_POWER || 20);
+    return CONFIG.PLAYER_START_HEALTH || 100;
   }
 
   #calculateDamage(power) {
-    return CONFIG.KNIFE_BASE_DAMAGE + (power - 1) * (CONFIG.DAMAGE_SCALE_PER_POWER || 5);
+    return CONFIG.KNIFE_BASE_DAMAGE || 25;
   }
 
   get isAlive() {
     return this.health > 0;
+  }
+
+  get isDashing() {
+    return this.dashDuration > 0;
+  }
+
+  canDash() {
+    return this.isAlive && this.dashCooldown <= 0;
+  }
+
+  dash() {
+    if (!this.canDash()) return false;
+    this.dashCooldown = this.maxDashCooldown;
+    this.dashDuration = 450; // 450ms speed burst
+    return true;
   }
 
   canAttack() {
@@ -61,6 +83,7 @@ export class Mermaid {
     this.attackCooldown = CONFIG.KNIFE_COOLDOWN_MS || 600;
     this.isAttacking = true;
     this.attackDuration = 200; // 200ms swing duration
+    this.swingId = (this.swingId || 0) + 1;
     return true;
   }
 
@@ -80,12 +103,10 @@ export class Mermaid {
 
   grow(powerBonus = (CONFIG.GROWTH_POWER_PER_KILL || 1)) {
     this.power += powerBonus;
-    const oldMax = this.maxHealth;
-    this.maxHealth = this.#calculateMaxHealth(this.power);
-    this.health += (this.maxHealth - oldMax); // Gain extra health on level up
-    this.knifeDamage = this.#calculateDamage(this.power);
-    this.radius = 25 + (this.power - 1) * 3;
-    this.speed = Math.max(140, 220 - (this.power - 1) * 5);
+    // Mermaid size does NOT get bigger when attacking or defeating someone!
+    this.radius = 38;
+    this.speed = 280;
+    this.health = Math.min(this.maxHealth, this.health + 25);
   }
 
   step(dt) {
@@ -98,6 +119,14 @@ export class Mermaid {
       if (this.attackDuration <= 0) {
         this.isAttacking = false;
       }
+    }
+
+    // Update speed boost dash timers
+    if (this.dashCooldown > 0) {
+      this.dashCooldown = Math.max(0, this.dashCooldown - dt * 1000);
+    }
+    if (this.dashDuration > 0) {
+      this.dashDuration = Math.max(0, this.dashDuration - dt * 1000);
     }
 
     if (!this.isAlive) return;
@@ -124,6 +153,8 @@ export class Mermaid {
       maxHealth: this.maxHealth,
       power: this.power,
       isAttacking: this.isAttacking,
+      isDashing: this.isDashing,
+      skinIndex: this.skinIndex,
     };
   }
 }

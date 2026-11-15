@@ -151,13 +151,42 @@ export class RespawnController {
   }
 
   #onGameOver() {
-    // Save high score to store if user is signed in
-    if (this.playerStore && this.gameModel.user && !this.gameModel.user.isGuest) {
+    // Save high score to store when player does not count the fish or times out
+    if (this.playerStore && this.gameModel.user) {
+      const user = this.gameModel.user;
+      const saveUid = user.accountUid || (user.uid ? user.uid.replace(/#.*/, '') : 'guest_player');
+      const safeUid = String(saveUid).replace(/[.#$\[\]]/g, '_');
+      const displayName = user.displayName || 'Mermaid Warrior';
+      const finalScore = this.gameModel.score || 0;
+      const finalPower = this.arena.player?.power || 1;
+
       this.playerStore.saveScore(
-        this.gameModel.user.uid,
-        this.gameModel.score,
-        this.arena.player?.power || 1
+        safeUid,
+        finalScore,
+        finalPower,
+        displayName
       ).catch(e => console.warn('[RespawnController] Save score failed:', e));
+
+      try {
+        if (typeof localStorage !== 'undefined') {
+          const localProfiles = JSON.parse(localStorage.getItem('mermaid_arena_profiles') || '{}');
+          const existing = localProfiles[safeUid] || {
+            uid: safeUid,
+            displayName,
+            highScore: 0,
+            gamesPlayed: 0,
+            bestPower: 1,
+          };
+          existing.displayName = displayName;
+          existing.gamesPlayed = (existing.gamesPlayed || 0) + 1;
+          existing.highScore = Math.max(existing.highScore || 0, finalScore);
+          existing.bestPower = Math.max(existing.bestPower || 1, finalPower);
+          localProfiles[safeUid] = existing;
+          localStorage.setItem('mermaid_arena_profiles', JSON.stringify(localProfiles));
+        }
+      } catch (err) {
+        console.warn('[RespawnController] Local cache update error:', err);
+      }
     }
   }
 

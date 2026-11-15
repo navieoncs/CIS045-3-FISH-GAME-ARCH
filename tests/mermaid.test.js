@@ -27,17 +27,13 @@ test('mermaid takes damage and dies when health reaches zero', () => {
   assert.equal(m.isAlive, false);
 });
 
-test('mermaid grows when defeating enemy and scales stats', () => {
+test('mermaid power level increases upon defeat while physical size stays constant', () => {
   const m = new Mermaid({ id: 'm3', power: 1 });
-  const initialMaxHp = m.maxHealth;
-  const initialDmg = m.knifeDamage;
   const initialRadius = m.radius;
 
   m.grow(1);
   assert.equal(m.power, 2);
-  assert.ok(m.maxHealth > initialMaxHp);
-  assert.ok(m.knifeDamage > initialDmg);
-  assert.ok(m.radius > initialRadius);
+  assert.equal(m.radius, initialRadius, 'Mermaid size stays constant and does not get bigger');
 });
 
 test('knife attack triggers cooldown and prevents spamming', () => {
@@ -54,4 +50,25 @@ test('knife attack triggers cooldown and prevents spamming', () => {
   assert.equal(m.canAttack(), true);
   assert.equal(m.isAttacking, false);
 });
+
+test('speed boost dash triggers cooldown, activates isDashing, and recovers after cooldown', () => {
+  const m = new Mermaid({ id: 'm5', power: 1 });
+  assert.equal(m.canDash(), true);
+  assert.equal(m.isDashing, false);
+
+  const dashed = m.dash();
+  assert.equal(dashed, true);
+  assert.equal(m.isDashing, true);
+  assert.equal(m.canDash(), false);
+
+  // Stepping 0.5s: dash duration (450ms) expires, but cooldown (2500ms) still active
+  m.step(0.5);
+  assert.equal(m.isDashing, false);
+  assert.equal(m.canDash(), false);
+
+  // Stepping remaining 2.1s completes cooldown
+  m.step(2.1);
+  assert.equal(m.canDash(), true);
+});
+
 

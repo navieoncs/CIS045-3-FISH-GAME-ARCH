@@ -9,6 +9,7 @@ import {
   getAuth,
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
+  signInAnonymously,
   signOut,
   updateProfile,
   onAuthStateChanged
@@ -81,6 +82,21 @@ export class FirebaseAuthService extends AuthService {
       };
     } catch (err) {
       throw new Error(this.#formatError(err));
+    }
+  }
+
+  async loginAnonymous() {
+    try {
+      const cred = await signInAnonymously(this.#auth);
+      return {
+        uid: cred.user.uid,
+        email: null,
+        displayName: 'Guest Mermaid',
+        isGuest: true,
+      };
+    } catch (err) {
+      console.warn('[FirebaseAuthService] Anonymous sign-in not enabled:', err);
+      return null;
     }
   }
 

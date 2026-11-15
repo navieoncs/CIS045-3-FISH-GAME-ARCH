@@ -27,6 +27,9 @@ export class GameModel {
         this.kills++;
         this.score += 250;
       }
+      if (payload.isPlayer) {
+        this.phase = 'counting';
+      }
     });
 
     this.bus.on(Events.RESPAWN_SUCCEEDED, () => {

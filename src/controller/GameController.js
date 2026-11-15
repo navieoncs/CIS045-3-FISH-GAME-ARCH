@@ -28,14 +28,20 @@ export class GameController {
   #bindInputEvents() {
     this.bus.on(Events.INPUT_MOVE, (data) => {
       if (!this.arena.player || !this.arena.player.isAlive) return;
-      this.arena.player.vx = data.vx * this.arena.player.speed;
-      this.arena.player.vy = data.vy * this.arena.player.speed;
+      const speedMult = this.arena.player.isDashing ? 1.85 : 1.0;
+      this.arena.player.vx = data.vx * this.arena.player.speed * speedMult;
+      this.arena.player.vy = data.vy * this.arena.player.speed * speedMult;
       this.arena.player.facing = data.facing;
     });
 
     this.bus.on(Events.INPUT_ATTACK, () => {
       if (!this.arena.player || !this.arena.player.isAlive) return;
       this.arena.player.attack();
+    });
+
+    this.bus.on(Events.INPUT_DASH, () => {
+      if (!this.arena.player || !this.arena.player.isAlive) return;
+      this.arena.player.dash();
     });
   }
 
@@ -60,6 +66,7 @@ export class GameController {
 
       // Only advance physics and arena while actively playing
       if (this.gameModel.phase === 'playing') {
+        this.input.update?.();
         this.arena.step(dt);
       }
 

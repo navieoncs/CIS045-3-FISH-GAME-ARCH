@@ -111,6 +111,13 @@ function launchGame(roomId = null, isHost = false) {
   // Obtain current player credentials (unique per browser tab)
   const user = getOrCreatePlayer(authService);
 
+  // Ensure player is registered in database
+  if (playerStore) {
+    const saveUid = user.accountUid || (user.uid ? user.uid.replace(/#.*/, '') : 'guest_player');
+    const safeUid = String(saveUid).replace(/[.#$\[\]]/g, '_');
+    playerStore.initProfile(safeUid, user.displayName).catch(() => {});
+  }
+
   // Initialize arena world & start game session
   const isFriendlyBattle = Boolean(roomId);
   arena.init(user.displayName || 'Player', 1, isFriendlyBattle, user.uid, isHost);
@@ -119,6 +126,15 @@ function launchGame(roomId = null, isHost = false) {
 
   // Start game simulation loop & room sync
   gameController.start(roomId);
+
+  if (roomId && roomService) {
+    roomService.joinRoom(roomId, {
+      uid: user.uid,
+      name: user.displayName,
+      isHost: isHost,
+      skinIndex: arena.player?.skinIndex ?? (isHost ? 0 : 1),
+    });
+  }
 
   if (roomId) {
     hudView.addNotification(`1v1 DUEL: BATTLE ROOM [${roomId}] (NO BOTS)`, '#ab47bc');
@@ -129,6 +145,15 @@ function launchGame(roomId = null, isHost = false) {
 
 function exitGame() {
   gameController.stop();
+
+  // Save current game score to database on exit
+  if (playerStore && gameModel.user && (gameModel.score || 0) > 0) {
+    const user = gameModel.user;
+    const saveUid = user.accountUid || (user.uid ? user.uid.replace(/#.*/, '') : 'guest_player');
+    const safeUid = String(saveUid).replace(/[.#$\[\]]/g, '_');
+    playerStore.saveScore(safeUid, gameModel.score, arena.player?.power || 1, user.displayName)
+      .catch(e => console.warn('[exitGame] Save score error:', e));
+  }
 
   if (activeRoomId && roomService) {
     const uid = gameModel.user?.uid || 'guest';
@@ -142,6 +167,10 @@ function exitGame() {
 
   if (parallaxRoot) parallaxRoot.classList.remove('hidden');
   if (authSection) authSection.classList.remove('hidden');
+
+  // Trigger dashboard refresh to update High Score and stats
+  document.dispatchEvent(new CustomEvent('auth:refresh', { bubbles: true }));
+
   authSection.scrollIntoView({ behavior: 'smooth' });
 }
 

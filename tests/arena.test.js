@@ -119,3 +119,63 @@ test('remote player synchronization updates position and adds remote mermaid', (
   assert.equal(friend.isRemote, true);
   assert.equal(arena.getAllMermaids().length, 2); // Exactly 2 players, 0 AI bots
 });
+
+test('bumping or hitting an enemy mermaid automatically triggers attack and deals damage on contact', () => {
+  const bus = new EventBus();
+  const arena = new Arena(bus);
+  arena.init('Attacker', 1);
+
+  const victim = arena.aiMermaids[0].mermaid;
+  // Position directly in collision contact range
+  victim.x = arena.player.x + arena.player.radius + victim.radius - 2;
+  victim.y = arena.player.y;
+
+  const damagedEvents = [];
+  bus.on(Events.MERMAID_DAMAGED, (e) => { damagedEvents.push(e); });
+
+  // No manual attack() called! Simply stepping physics when hitting should count as an attack
+  arena.step(0.016);
+
+  assert.equal(arena.player.isAttacking, true, 'Player should automatically attack on contact');
+  const hitOnVictim = damagedEvents.find(e => e.attackerId === arena.player.id && e.id === victim.id);
+  assert.ok(hitOnVictim, 'Victim should take damage from contact attack');
+});
+
+test('each hit reduces victim hitpoints by 25% and takes exactly 4 hits to defeat', () => {
+  const bus = new EventBus();
+  const arena = new Arena(bus);
+  arena.init('Attacker', 1);
+
+  const victim = arena.aiMermaids[0].mermaid;
+  victim.x = arena.player.x + 40;
+  victim.y = arena.player.y;
+  arena.player.facing = 0;
+
+  assert.equal(victim.health, 100);
+
+  // Hit 1 (-25%) -> 75
+  arena.player.attack();
+  arena.step(0.016);
+  assert.equal(victim.health, 75, 'Hit 1 reduces HP to 75%');
+
+  // Hit 2 (-25%) -> 50
+  arena.player.attackCooldown = 0;
+  arena.player.attack();
+  arena.step(0.016);
+  assert.equal(victim.health, 50, 'Hit 2 reduces HP to 50%');
+
+  // Hit 3 (-25%) -> 25
+  arena.player.attackCooldown = 0;
+  arena.player.attack();
+  arena.step(0.016);
+  assert.equal(victim.health, 25, 'Hit 3 reduces HP to 25%');
+
+  // Hit 4 (-25%) -> 0 (Defeated!)
+  arena.player.attackCooldown = 0;
+  arena.player.attack();
+  arena.step(0.016);
+  assert.equal(victim.health, 0, 'Hit 4 reduces HP to 0%');
+  assert.equal(victim.isAlive, false, 'Victim should be defeated after 4 hits');
+});
+
+

@@ -16,15 +16,26 @@ export function mapApiResponseToPuzzle(raw) {
   if (!raw) throw new Error('Invalid Fish API response: empty');
 
   // The Fish API response format:
-  // e.g. { "question": "https://marcconrad.com/uob/fish/...", "solution": 4, "state": "success" }
-  // or URL in raw, image URL or base64
+  // Live API: { "question": "https://www.sanfoh.com/uob/fish/...", "fish": 6, "chest": 5 }
+  // Legacy/mock: { "question": "...", "solution": 4, "state": "success" }
   const imageSrc = raw.question || raw.image || raw.url || raw.imageUrl;
   if (!imageSrc) throw new Error('Invalid Fish API response: missing question/image field');
+
+  // The Marc Conrad Fish API returns the solution in `raw.fish`.
+  // Support `fish`, `solution`, or `count`.
+  const countRaw = raw.fish !== undefined ? raw.fish : (raw.solution !== undefined ? raw.solution : raw.count);
+  let expectedCount = null;
+  if (typeof countRaw === 'number') {
+    expectedCount = countRaw;
+  } else if (countRaw !== undefined && countRaw !== null && String(countRaw).trim() !== '') {
+    const parsed = parseInt(countRaw, 10);
+    expectedCount = Number.isNaN(parsed) ? null : parsed;
+  }
 
   return {
     id: `fish-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
     imageSrc,
-    expectedCount: typeof raw.solution === 'number' ? raw.solution : (parseInt(raw.solution ?? raw.count) || null),
+    expectedCount,
   };
 }
 
@@ -59,7 +70,18 @@ export class HttpFishService extends FishService {
           throw new Error(`HTTP ${response.status}: ${response.statusText}`);
         }
 
-        const data = await response.json();
+        const text = await response.text();
+        let data;
+        try {
+          data = JSON.parse(text);
+        } catch (jsonErr) {
+          const jsonMatch = text.match(/\{[\s\S]*\}/);
+          if (jsonMatch) {
+            data = JSON.parse(jsonMatch[0]);
+          } else {
+            throw jsonErr;
+          }
+        }
         const puzzle = mapApiResponseToPuzzle(data);
         return puzzle;
       } catch (err) {

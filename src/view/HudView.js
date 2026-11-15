@@ -38,6 +38,11 @@ export class HudView {
           <span class="hud-power-lbl">POWER</span>
           <span class="hud-power-val" id="hud-power-text">1</span>
         </div>
+
+        <div class="hud-power-badge" id="hud-dash-badge" style="border-color: rgba(0, 229, 255, 0.45); min-width: 60px;">
+          <span class="hud-power-lbl">BOOST</span>
+          <span class="hud-power-val" id="hud-dash-text" style="color: #00e5ff; font-size: 13px;">READY</span>
+        </div>
       </div>
 
       <!-- Top Right: Score & Kills -->
@@ -59,7 +64,7 @@ export class HudView {
 
       <!-- Bottom Center: Controls Reminder -->
       <div class="hud-controls-hint">
-        <span>WASD: Swim</span> &bull; <span>Mouse: Aim</span> &bull; <span>Click / Space: Knife Slash</span>
+        <span>Mouse: Swim</span> &bull; <span>Right-Click / Shift: Speed Boost</span> &bull; <span>Hit Enemies: Attack</span>
       </div>
 
       <!-- Top Right Exit -->
@@ -75,6 +80,7 @@ export class HudView {
     this.hpBar = this.element.querySelector('#hud-hp-bar');
     this.hpText = this.element.querySelector('#hud-hp-text');
     this.powerText = this.element.querySelector('#hud-power-text');
+    this.dashText = this.element.querySelector('#hud-dash-text');
     this.scoreVal = this.element.querySelector('#hud-score-val');
     this.killsVal = this.element.querySelector('#hud-kills-val');
     this.killFeed = this.element.querySelector('#hud-kill-feed');
@@ -155,18 +161,38 @@ export class HudView {
     }, 3000);
   }
 
+  updateBoost() {
+    if (!this.arena.player || !this.dashText) return;
+    const cd = this.arena.player.dashCooldown || 0;
+    if (cd <= 0) {
+      this.dashText.textContent = 'READY';
+      this.dashText.style.color = '#00e5ff';
+    } else {
+      this.dashText.textContent = `${(cd / 1000).toFixed(1)}s`;
+      this.dashText.style.color = '#80deea';
+    }
+  }
+
   show() {
     this.element.classList.remove('hidden');
     this.updateHealth();
+    this.updateBoost();
     if (this.arena.player) {
       this.powerText.textContent = this.arena.player.power;
     }
     this.scoreVal.textContent = this.gameModel.score.toLocaleString();
     this.killsVal.textContent = this.gameModel.kills;
+
+    if (this.boostInterval) clearInterval(this.boostInterval);
+    this.boostInterval = setInterval(() => this.updateBoost(), 100);
   }
 
   hide() {
     this.element.classList.add('hidden');
+    if (this.boostInterval) {
+      clearInterval(this.boostInterval);
+      this.boostInterval = null;
+    }
   }
 }
 

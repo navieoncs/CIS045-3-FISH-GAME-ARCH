@@ -1,0 +1,23 @@
+{
+  "players": {
+    "I84jnlDusSMoxZJkmOdDIvZJGg83": {
+      "uid": "I84jnlDusSMoxZJkmOdDIvZJGg83",
+      "displayName": "Navida",
+      "highScore": 0,
+      "bestPower": 1,
+      "gamesPlayed": 0,
+      "createdAt": "2026-11-15T17:27:32Z",
+      "lastPlayed": "2026-11-15T17:27:32Z",
+      "email": "navidaninduwaraofficial@gmail.com"
+    },
+    "Aj2LCkNQafRG1QeOvnm7rogRmEn2": {
+      "uid": "Aj2LCkNQafRG1QeOvnm7rogRmEn2",
+      "displayName": "Navida",
+      "highScore": 0,
+      "bestPower": 1,
+      "gamesPlayed": 0,
+      "createdAt": "2026-11-15T20:46:25Z",
+      "email": "navidaninduwara@gmail.com"
+    }
+  }
+}

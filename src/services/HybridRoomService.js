@@ -1,7 +1,10 @@
 /**
  * HybridRoomService.js
- * Purpose: Unified multiplayer synchronization supporting both local BroadcastChannel (instant multi-window on localhost)
- *          and Firebase Realtime Database (cross-network internet play).
+ * Purpose: Unified multiplayer synchronization supporting:
+ *          1. Local dev server HTTP relay (instant multi-browser/Incognito sync)
+ *          2. Local BroadcastChannel (instant zero-latency multi-tab on same browser)
+ *          3. localStorage event fallback
+ *          4. Firebase Realtime Database (for cloud deployments)
  * Themes: Interoperability (Multiple transport protocols), Software design principles (Adapter / Hybrid pattern).
  * Generated with Claude Sonnet and reviewed by the student.
  */
@@ -30,7 +33,7 @@ export class HybridRoomService extends RoomService {
         this.#firebaseDb = getDatabase(app, dbUrl);
         this.#firebaseAvailable = true;
       } catch (e) {
-        console.warn('[HybridRoomService] Firebase Realtime DB unavailable, using local BroadcastChannel transport:', e.message);
+        console.warn('[HybridRoomService] Firebase Realtime DB unavailable, using local relay transport:', e.message);
       }
     }
   }
@@ -48,11 +51,20 @@ export class HybridRoomService extends RoomService {
   }
 
   async joinRoom(roomId, playerData) {
-    // 1. Broadcast locally for instant multi-tab communication
+    // 1. Post to local server HTTP relay (works across different browsers & Incognito)
+    try {
+      fetch('/api/room/join', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ roomId, uid: playerData.uid, data: playerData })
+      }).catch(() => {});
+    } catch (_) {}
+
+    // 2. Broadcast locally for instant multi-tab communication
     const ch = this.#getChannel(roomId);
     ch.postMessage({ type: 'player:joined', roomId, uid: playerData.uid, data: playerData });
 
-    // 2. localStorage fallback for multi-window sync with isolated per-user keys
+    // 3. localStorage fallback for multi-window sync with isolated per-user keys
     try {
       localStorage.setItem(`mermaid_sync_${roomId}_${playerData.uid}`, JSON.stringify({
         type: 'player:joined',
@@ -63,7 +75,7 @@ export class HybridRoomService extends RoomService {
       }));
     } catch (_) {}
 
-    // 3. Also register in Firebase Realtime DB if available
+    // 4. Also register in Firebase Realtime DB if available
     if (this.#firebaseAvailable && this.#firebaseDb) {
       try {
         const playerRef = ref(this.#firebaseDb, `rooms/${roomId}/players/${playerData.uid}`);
@@ -89,11 +101,20 @@ export class HybridRoomService extends RoomService {
   async publishState(roomId, uid, state) {
     if (!roomId || !uid) return;
 
-    // 1. Local BroadcastChannel
+    // 1. Post to local server HTTP relay
+    try {
+      fetch('/api/room/state', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ roomId, uid, data: state })
+      }).catch(() => {});
+    } catch (_) {}
+
+    // 2. Local BroadcastChannel
     const ch = this.#getChannel(roomId);
     ch.postMessage({ type: 'state', roomId, uid, data: state });
 
-    // 2. localStorage fallback for multi-window sync with isolated per-user keys
+    // 3. localStorage fallback
     try {
       localStorage.setItem(`mermaid_sync_${roomId}_${uid}`, JSON.stringify({
         type: 'state',
@@ -104,7 +125,7 @@ export class HybridRoomService extends RoomService {
       }));
     } catch (_) {}
 
-    // 3. Firebase
+    // 4. Firebase
     if (this.#firebaseAvailable && this.#firebaseDb) {
       try {
         const playerRef = ref(this.#firebaseDb, `rooms/${roomId}/players/${uid}`);
@@ -119,7 +140,25 @@ export class HybridRoomService extends RoomService {
   onRemoteState(roomId, myUid, callback) {
     const unsubs = [];
 
-    // 1. Check existing cached state in localStorage for instant presence
+    // 1. Local HTTP relay poll at 12Hz (80ms) — guaranteed cross-browser & Incognito sync
+    const pollTimer = setInterval(async () => {
+      try {
+        const res = await fetch(`/api/room/${encodeURIComponent(roomId)}?uid=${encodeURIComponent(myUid)}`);
+        if (res.ok) {
+          const json = await res.json();
+          if (json.players) {
+            for (const [remoteUid, pData] of Object.entries(json.players)) {
+              if (remoteUid !== myUid) {
+                callback(remoteUid, pData);
+              }
+            }
+          }
+        }
+      } catch (_) {}
+    }, 80);
+    unsubs.push(() => clearInterval(pollTimer));
+
+    // 2. Check existing cached state in localStorage for instant presence
     try {
       for (let i = 0; i < localStorage.length; i++) {
         const key = localStorage.key(i);
@@ -132,7 +171,7 @@ export class HybridRoomService extends RoomService {
       }
     } catch (_) {}
 
-    // 2. BroadcastChannel listener
+    // 3. BroadcastChannel listener (zero latency for same browser)
     const ch = this.#getChannel(roomId);
     const localHandler = (e) => {
       const msg = e.data;
@@ -145,7 +184,7 @@ export class HybridRoomService extends RoomService {
     ch.addEventListener('message', localHandler);
     unsubs.push(() => ch.removeEventListener('message', localHandler));
 
-    // 3. Storage event listener (multi-window)
+    // 4. Storage event listener (multi-window same profile)
     const storageHandler = (e) => {
       if (e.key && e.key.startsWith(`mermaid_sync_${roomId}_`) && e.newValue) {
         try {
@@ -159,7 +198,7 @@ export class HybridRoomService extends RoomService {
     window.addEventListener('storage', storageHandler);
     unsubs.push(() => window.removeEventListener('storage', storageHandler));
 
-    // 4. Firebase listener
+    // 5. Firebase listener
     if (this.#firebaseAvailable && this.#firebaseDb) {
       try {
         const playersRef = ref(this.#firebaseDb, `rooms/${roomId}/players`);
@@ -188,10 +227,33 @@ export class HybridRoomService extends RoomService {
     const onceCallback = (uid, data) => {
       if (triggered) return;
       triggered = true;
+      unsubs.forEach(fn => fn());
       callback(uid, data);
     };
 
-    // 1. Check if friend already announced join in localStorage
+    // 1. Poll local dev server relay every 250ms for instant cross-browser / Incognito detection!
+    const pollRelay = async () => {
+      if (triggered) return;
+      try {
+        const res = await fetch(`/api/room/${encodeURIComponent(roomId)}?uid=${encodeURIComponent(myUid)}`);
+        if (res.ok) {
+          const json = await res.json();
+          if (json.players) {
+            for (const [remoteUid, pData] of Object.entries(json.players)) {
+              if (remoteUid !== myUid) {
+                onceCallback(remoteUid, pData);
+                break;
+              }
+            }
+          }
+        }
+      } catch (_) {}
+    };
+    const pollTimer = setInterval(pollRelay, 250);
+    unsubs.push(() => clearInterval(pollTimer));
+    pollRelay();
+
+    // 2. Check if friend already announced join in localStorage
     try {
       for (let i = 0; i < localStorage.length; i++) {
         const key = localStorage.key(i);
@@ -205,7 +267,7 @@ export class HybridRoomService extends RoomService {
       }
     } catch (_) {}
 
-    // 2. BroadcastChannel
+    // 3. BroadcastChannel
     const ch = this.#getChannel(roomId);
     const localHandler = (e) => {
       const msg = e.data;
@@ -216,7 +278,7 @@ export class HybridRoomService extends RoomService {
     ch.addEventListener('message', localHandler);
     unsubs.push(() => ch.removeEventListener('message', localHandler));
 
-    // 3. Storage event listener (multi-window)
+    // 4. Storage event listener (multi-window)
     const storageHandler = (e) => {
       if (e.key && e.key.startsWith(`mermaid_sync_${roomId}_`) && e.newValue) {
         try {
@@ -230,7 +292,7 @@ export class HybridRoomService extends RoomService {
     window.addEventListener('storage', storageHandler);
     unsubs.push(() => window.removeEventListener('storage', storageHandler));
 
-    // 4. Firebase
+    // 5. Firebase
     if (this.#firebaseAvailable && this.#firebaseDb) {
       try {
         const playersRef = ref(this.#firebaseDb, `rooms/${roomId}/players`);
@@ -251,6 +313,14 @@ export class HybridRoomService extends RoomService {
   }
 
   async leaveRoom(roomId, uid) {
+    try {
+      fetch('/api/room/leave', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ roomId, uid })
+      }).catch(() => {});
+    } catch (_) {}
+
     const ch = this.#getChannel(roomId);
     ch.postMessage({ type: 'leave', roomId, uid });
 

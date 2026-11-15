@@ -86,3 +86,49 @@ test('wrong puzzle answer triggers game over and resets phase', async () => {
   controller.destroy();
 });
 
+test('failing to count fish saves high score to playerStore on gameover', async () => {
+  const bus = new EventBus();
+  const arena = new Arena(bus);
+  arena.init('Player', 2);
+  const gameModel = new GameModel(bus);
+  gameModel.startGame({ uid: 'user-xyz', displayName: 'Coral Queen', isGuest: false });
+  gameModel.score = 2450;
+  const fishService = new MockFishService();
+
+  let savedUid = null;
+  let savedScore = null;
+  let savedName = null;
+  const mockPlayerStore = {
+    saveScore: async (uid, score, power, name) => {
+      savedUid = uid;
+      savedScore = score;
+      savedName = name;
+    },
+  };
+
+  const controller = new RespawnController({
+    eventBus: bus,
+    fishService,
+    gameModel,
+    arena,
+    playerStore: mockPlayerStore,
+  });
+
+  // 1. Defeat player
+  arena.player.health = 0;
+  bus.emit(Events.MERMAID_DEFEATED, { id: 'player-local', isPlayer: true });
+
+  await new Promise(r => setTimeout(r, 450));
+
+  // 2. Submit wrong answer (didn't count correctly)
+  bus.emit(Events.ANSWER_SUBMITTED, 9999);
+  await new Promise(r => setTimeout(r, 20));
+
+  assert.equal(controller.fsm.currentState, 'gameover');
+  assert.equal(savedUid, 'user-xyz');
+  assert.equal(savedScore, 2450);
+  assert.equal(savedName, 'Coral Queen');
+
+  controller.destroy();
+});
+

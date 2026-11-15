@@ -7,6 +7,7 @@
 export const Events = Object.freeze({
   INPUT_MOVE:            'input:move',
   INPUT_ATTACK:          'input:attack',
+  INPUT_DASH:            'input:dash',
   MERMAID_DAMAGED:       'mermaid:damaged',
   MERMAID_DEFEATED:      'mermaid:defeated',
   MERMAID_GREW:          'mermaid:grew',

@@ -870,8 +870,51 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 0.6rem 0;
+  padding: 0.6rem 0.5rem;
   border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: 6px;
+  transition: background 0.2s ease;
+}
+
+.leaderboard-entry.is-me {
+  background: rgba(0, 229, 255, 0.14);
+  border: 1px solid rgba(0, 229, 255, 0.45);
+  box-shadow: 0 0 16px rgba(0, 229, 255, 0.22);
+}
+
+.leaderboard-entry.is-me .leaderboard-name {
+  color: #00e5ff;
+  font-weight: 700;
+}
+
+.leaderboard-entry.is-me .leaderboard-rank {
+  color: #00e5ff;
+  text-shadow: 0 0 8px rgba(0, 229, 255, 0.6);
+}
+
+.leaderboard-you-badge {
+  display: inline-block;
+  background: #00e5ff;
+  color: #002733;
+  font-size: 0.7rem;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 4px;
+  margin-left: 8px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  vertical-align: middle;
+}
+
+.leaderboard-divider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+  color: rgba(0, 229, 255, 0.6);
+  margin: 0.5rem 0;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
 }
 
 .leaderboard-entry:last-of-type {

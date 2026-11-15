@@ -127,6 +127,14 @@ export class ArenaView {
     const aHeight = CONFIG.ARENA_HEIGHT || 1080;
     const time = performance.now() * 0.001;
 
+    // Smooth camera tracking of player
+    if (this.arena?.player) {
+      const targetCamX = this.arena.player.x;
+      const targetCamY = this.arena.player.y;
+      this.camera.x += (targetCamX - this.camera.x) * (1 - Math.exp(-8 * dt));
+      this.camera.y += (targetCamY - this.camera.y) * (1 - Math.exp(-8 * dt));
+    }
+
     // 1. Draw INGAMEBACKGROUND.jpeg covering the entire viewport screen
     this.drawFullScreenBackground(ctx, width, height);
 
@@ -1022,22 +1030,9 @@ export class ArenaView {
 
     // Gentle hydrodynamic tilt following vertical motion
     const swimTilt = Math.sin(facing) * 0.2;
-    // Swimming bob
-    const swimBob = Math.sin(performance.now() * 0.005 + (m.x + m.y) * 0.01) * 3;
-
-    // 3. Bioluminescent Underwater Identity Ring / Aura
-    const ringColor = isHit ? '#ffffff' : (m.isPlayer ? '#00e5ff' : (m.isRemote ? '#ab47bc' : '#26a69a'));
-    ctx.save();
-    ctx.shadowColor = ringColor;
-    ctx.shadowBlur = 18;
-    ctx.strokeStyle = ringColor;
-    ctx.lineWidth = 2.5;
-    ctx.fillStyle = m.isPlayer ? 'rgba(0, 229, 255, 0.22)' : (m.isRemote ? 'rgba(171, 71, 188, 0.22)' : 'rgba(38, 166, 154, 0.18)');
-    ctx.beginPath();
-    ctx.ellipse(0, m.radius * 0.9, m.radius * 1.15, m.radius * 0.5, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.restore();
+    // Swimming bob (smooth organic time-based wave without position-coupled micro-jitter)
+    const entitySeed = typeof m.id === 'string' ? m.id.split('').reduce((acc, c) => acc + c.charCodeAt(0), 0) : 0;
+    const swimBob = Math.sin(performance.now() * 0.0035 + entitySeed * 0.5) * 2.5;
 
     // 3b. Hydrodynamic Speed Boost Shockwave when dashing
     if (m.isDashing) {
@@ -1048,6 +1043,20 @@ export class ArenaView {
       ctx.lineWidth = 3.5;
       ctx.beginPath();
       ctx.arc(0, 0, m.radius * 1.25, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 3c. Bioluminescent Respawn Shield Grace Period
+    if (m.invulnerableTimer > 0) {
+      ctx.save();
+      const pulse = Math.sin(performance.now() * 0.012) * 0.3 + 0.7;
+      ctx.shadowColor = '#00e5ff';
+      ctx.shadowBlur = 18;
+      ctx.strokeStyle = `rgba(0, 229, 255, ${pulse})`;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(0, 0, m.radius * 1.35, 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
     }

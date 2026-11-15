@@ -45,6 +45,7 @@ export class Mermaid {
     this.dashCooldown = 0; // ms remaining before can speed boost again
     this.dashDuration = 0; // ms remaining of active speed boost
     this.maxDashCooldown = 2500; // 2.5s cooldown
+    this.invulnerableTimer = 0; // seconds remaining of spawn invulnerability
   }
 
   #calculateMaxHealth(power) {
@@ -89,6 +90,7 @@ export class Mermaid {
 
   takeDamage(amount) {
     if (!this.isAlive) return 0;
+    if (this.invulnerableTimer > 0) return 0; // Immune during spawn grace period
     const actualDamage = Math.min(this.health, Math.max(0, amount));
     this.health -= actualDamage;
     return actualDamage;
@@ -127,6 +129,10 @@ export class Mermaid {
     }
     if (this.dashDuration > 0) {
       this.dashDuration = Math.max(0, this.dashDuration - dt * 1000);
+    }
+
+    if (this.invulnerableTimer > 0) {
+      this.invulnerableTimer = Math.max(0, this.invulnerableTimer - dt);
     }
 
     if (!this.isAlive) return;

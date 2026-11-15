@@ -52,16 +52,17 @@ export class HttpFishService extends FishService {
   async getPuzzle() {
     let attempts = 0;
     const maxRetries = CONFIG.FISH_RETRY_COUNT || 1;
+    const targetUrl = (typeof window !== 'undefined' && window.location?.origin) ? '/api/fish' : this.#apiUrl;
 
     while (attempts <= maxRetries) {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), CONFIG.FISH_TIMEOUT_MS || 4000);
 
       try {
-        const response = await fetch(this.#apiUrl, {
+        const fetchUrl = attempts === 0 ? targetUrl : this.#apiUrl;
+        const response = await fetch(fetchUrl, {
           method: 'GET',
           signal: controller.signal,
-          headers: { 'Accept': 'application/json' },
         });
 
         clearTimeout(timer);

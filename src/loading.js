@@ -150,7 +150,19 @@ export function initAuth(authService, playerStore) {
         </div>
         <div class="form-group">
           <label for="login-password">Password</label>
-          <input type="password" id="login-password" name="password" placeholder="••••••••" autocomplete="current-password" required>
+          <div class="password-input-wrapper">
+            <input type="password" id="login-password" name="password" placeholder="••••••••" autocomplete="current-password" required>
+            <button type="button" class="btn-toggle-password" aria-label="Toggle password visibility" data-target="login-password" title="Show / Hide Password">
+              <svg class="eye-icon eye-open" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+              <svg class="eye-icon eye-closed hidden" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                <line x1="1" y1="1" x2="23" y2="23"></line>
+              </svg>
+            </button>
+          </div>
         </div>
         <button type="submit" class="btn-primary">Login</button>
         <div class="auth-divider">or</div>
@@ -175,7 +187,22 @@ export function initAuth(authService, playerStore) {
         </div>
         <div class="form-group">
           <label for="reg-password">Password</label>
-          <input type="password" id="reg-password" name="password" placeholder="Min. 6 characters" autocomplete="new-password" required minlength="6">
+          <div class="password-input-wrapper">
+            <input type="password" id="reg-password" name="password" placeholder="Min. 8 characters" autocomplete="new-password" required minlength="8">
+            <button type="button" class="btn-toggle-password" aria-label="Toggle password visibility" data-target="reg-password" title="Show / Hide Password">
+              <svg class="eye-icon eye-open" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+              <svg class="eye-icon eye-closed hidden" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                <line x1="1" y1="1" x2="23" y2="23"></line>
+              </svg>
+            </button>
+          </div>
+          <div class="password-requirements" id="reg-password-reqs">
+            <span class="req-item" id="req-length">● At least 8 characters</span>
+          </div>
         </div>
         <button type="submit" class="btn-primary">Create Account</button>
         <p class="error-msg" id="register-error" role="alert" aria-live="polite"></p>
@@ -481,6 +508,46 @@ export function initAuth(authService, playerStore) {
     });
   });
 
+  // ── Password Visibility Toggles ────────────────────────────────
+  const toggleBtns = authSection.querySelectorAll('.btn-toggle-password');
+  toggleBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      const targetId = btn.dataset.target;
+      const input = authSection.querySelector(`#${targetId}`);
+      if (!input) return;
+      const isPassword = input.type === 'password';
+      input.type = isPassword ? 'text' : 'password';
+      btn.setAttribute('aria-label', isPassword ? 'Hide password' : 'Show password');
+      const eyeOpen = btn.querySelector('.eye-open');
+      const eyeClosed = btn.querySelector('.eye-closed');
+      if (eyeOpen && eyeClosed) {
+        eyeOpen.classList.toggle('hidden', isPassword);
+        eyeClosed.classList.toggle('hidden', !isPassword);
+      }
+    });
+  });
+
+  // ── Real-time Password Requirements Feedback ───────────────────
+  const regPasswordInput = registerForm.querySelector('#reg-password');
+  const reqLength = registerForm.querySelector('#req-length');
+  if (regPasswordInput && reqLength) {
+    regPasswordInput.addEventListener('input', () => {
+      const val = regPasswordInput.value;
+      if (val.length >= 8) {
+        reqLength.classList.add('valid');
+        reqLength.classList.remove('invalid');
+        reqLength.textContent = '✓ At least 8 characters';
+      } else if (val.length > 0) {
+        reqLength.classList.add('invalid');
+        reqLength.classList.remove('valid');
+        reqLength.textContent = `● Needs ${8 - val.length} more character${8 - val.length === 1 ? '' : 's'} (min 8)`;
+      } else {
+        reqLength.classList.remove('valid', 'invalid');
+        reqLength.textContent = '● At least 8 characters';
+      }
+    });
+  }
+
   // ── Login Form ─────────────────────────────────────────────────
   loginForm.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -489,8 +556,14 @@ export function initAuth(authService, playerStore) {
     const email    = loginForm.querySelector('#login-email').value.trim();
     const password = loginForm.querySelector('#login-password').value;
 
-    if (!email || !password) {
-      setError(loginError, 'Please enter your email and password.');
+    if (!email) {
+      setError(loginError, 'Please enter your email address.');
+      loginForm.querySelector('#login-email').focus();
+      return;
+    }
+    if (!password) {
+      setError(loginError, 'Please enter your password.');
+      loginForm.querySelector('#login-password').focus();
       return;
     }
 
@@ -516,12 +589,40 @@ export function initAuth(authService, playerStore) {
     const displayName = registerForm.querySelector('#reg-name').value.trim();
     const password    = registerForm.querySelector('#reg-password').value;
 
-    if (!email || !displayName || !password) {
-      setError(registerError, 'Please fill in all fields.');
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!email) {
+      setError(registerError, 'Please enter your email address.');
+      registerForm.querySelector('#reg-email').focus();
       return;
     }
-    if (password.length < 6) {
-      setError(registerError, 'Password must be at least 6 characters.');
+    if (!emailRegex.test(email)) {
+      setError(registerError, 'Please enter a valid email address (e.g. player@example.com).');
+      registerForm.querySelector('#reg-email').focus();
+      return;
+    }
+    if (!displayName) {
+      setError(registerError, 'Please enter your mermaid display name.');
+      registerForm.querySelector('#reg-name').focus();
+      return;
+    }
+    if (displayName.length < 2) {
+      setError(registerError, 'Display Name must be at least 2 characters long.');
+      registerForm.querySelector('#reg-name').focus();
+      return;
+    }
+    if (!password) {
+      setError(registerError, 'Please enter a password.');
+      registerForm.querySelector('#reg-password').focus();
+      return;
+    }
+    if (password.trim().length === 0) {
+      setError(registerError, 'Password cannot consist solely of spaces.');
+      registerForm.querySelector('#reg-password').focus();
+      return;
+    }
+    if (password.length < 8) {
+      setError(registerError, 'Password must be at least 8 characters long.');
+      registerForm.querySelector('#reg-password').focus();
       return;
     }
 

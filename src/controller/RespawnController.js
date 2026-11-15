@@ -35,11 +35,19 @@ export class RespawnController {
               target: 'counting',
               action: () => this.#onRequestPuzzle(),
             },
+            {
+              event: 'game:restart',
+              target: 'playing',
+            },
           ],
         },
         counting: {
           onEnter: () => {},
           transitions: [
+            {
+              event: 'game:restart',
+              target: 'playing',
+            },
             {
               event: 'answer:submitted',
               guard: ({ isCorrect }) => isCorrect === true,
@@ -73,6 +81,11 @@ export class RespawnController {
             {
               event: 'game:restart',
               target: 'playing',
+            },
+            {
+              event: 'player:defeated',
+              target: 'counting',
+              action: () => this.#onRequestPuzzle(),
             },
           ],
         },
@@ -142,12 +155,28 @@ export class RespawnController {
     this.arena.player.health = this.arena.player.maxHealth;
     this.arena.player.vx = 0;
     this.arena.player.vy = 0;
+    this.arena.player.isAttacking = false;
+    this.arena.player.attackCooldown = 0;
+    this.arena.player.attackDuration = 0;
+    this.arena.player.dashCooldown = 0;
+    this.arena.player.dashDuration = 0;
+    this.arena.player.invulnerableTimer = 2.0; // 2 seconds spawn immunity
+    this.arena.slashHitsThisSwing?.clear();
 
     this.bus.emit(Events.RESPAWN_SUCCEEDED, {
       power: this.arena.player.power,
       x: safePos.x,
       y: safePos.y,
     });
+  }
+
+  reset() {
+    this.#stopCountdown();
+    this.currentPuzzle = null;
+    this.countdownSeconds = CONFIG.RESPAWN_COUNTDOWN_S || 10;
+    if (this.fsm && this.fsm.currentState !== 'playing') {
+      this.fsm.transition('game:restart');
+    }
   }
 
   #onGameOver() {

@@ -48,7 +48,7 @@ export class FirebaseAuthService extends AuthService {
       return 'This email is already registered. Switch to the Login tab.';
     }
     if (code === 'auth/weak-password') {
-      return 'Password must be at least 6 characters.';
+      return 'Password must be at least 8 characters.';
     }
     if (code === 'auth/invalid-email') {
       return 'Please enter a valid email address.';

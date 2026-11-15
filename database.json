@@ -1,23 +1,24 @@
 {
   "players": {
-    "I84jnlDusSMoxZJkmOdDIvZJGg83": {
-      "uid": "I84jnlDusSMoxZJkmOdDIvZJGg83",
-      "displayName": "Navida",
-      "highScore": 0,
-      "bestPower": 1,
-      "gamesPlayed": 0,
-      "createdAt": "2026-11-15T17:27:32Z",
-      "lastPlayed": "2026-11-15T17:27:32Z",
-      "email": "navidaninduwaraofficial@gmail.com"
+    "kqco89XCyfPIYfdCe8E3yxCH3tk2": {
+      "uid": "kqco89XCyfPIYfdCe8E3yxCH3tk2",
+      "displayName": "navieoncs",
+      "email": "navidaninduwaraofficial1@gmail.com",
+      "highScore": 800,
+      "gamesPlayed": 4,
+      "bestPower": 4,
+      "createdAt": "2026-11-15T21:47:10Z",
+      "lastPlayed": "2026-11-15T22:19:24Z"
     },
-    "Aj2LCkNQafRG1QeOvnm7rogRmEn2": {
-      "uid": "Aj2LCkNQafRG1QeOvnm7rogRmEn2",
-      "displayName": "Navida",
-      "highScore": 0,
-      "bestPower": 1,
-      "gamesPlayed": 0,
-      "createdAt": "2026-11-15T20:46:25Z",
-      "email": "navidaninduwara@gmail.com"
+    "guest_tab_2vvfi3g_889": {
+      "uid": "guest_tab_2vvfi3g_889",
+      "displayName": "Coral Hunter #889",
+      "email": "",
+      "highScore": 800,
+      "gamesPlayed": 1,
+      "bestPower": 2,
+      "createdAt": "2026-11-15T22:02:56Z",
+      "lastPlayed": "2026-11-15T22:03:47Z"
     }
   }
 }

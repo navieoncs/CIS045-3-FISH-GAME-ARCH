@@ -122,6 +122,8 @@ function launchGame(roomId = null, isHost = false) {
   const isFriendlyBattle = Boolean(roomId);
   arena.init(user.displayName || 'Player', 1, isFriendlyBattle, user.uid, isHost);
   gameModel.startGame(user);
+  respawnController.reset();
+  puzzleView.hide();
   hudView.show();
 
   // Start game simulation loop & room sync

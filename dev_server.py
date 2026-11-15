@@ -86,6 +86,38 @@ class GameRelayHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
             self.wfile.write(body)
             return
 
+        # 1b. Fish API Relay
+        if parsed.path == '/api/fish':
+            try:
+                import urllib.request
+                req = urllib.request.Request(
+                    'https://marcconrad.com/uob/fish/api.php',
+                    headers={'User-Agent': 'AngryMermaids/1.0'}
+                )
+                with urllib.request.urlopen(req, timeout=4) as response:
+                    body = response.read()
+                    self.send_response(200)
+                    self.send_header('Content-Type', 'application/json')
+                    self.send_header('Content-Length', str(len(body)))
+                    self.end_headers()
+                    self.wfile.write(body)
+                    return
+            except Exception as e:
+                # Fallback puzzle if external API is temporarily down
+                fallback = {
+                    'question': 'https://www.sanfoh.com/uob/fish/data/ch_784ebe_233066_006x006.png',
+                    'fish': 6,
+                    'chest': 6,
+                    'isFallback': True
+                }
+                body = json.dumps(fallback).encode('utf-8')
+                self.send_response(200)
+                self.send_header('Content-Type', 'application/json')
+                self.send_header('Content-Length', str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
+
         # 2. Database: Single Player Profile API
         if parsed.path.startswith('/api/players/'):
             clean_uid = parsed.path.split('/api/players/')[1].strip('/').replace('#', '_').replace('.', '_')
@@ -118,10 +150,6 @@ class GameRelayHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
             body = json.dumps(db, indent=2).encode('utf-8')
             self.send_response(200)
             self.send_header('Content-Type', 'application/json')
-            self.send_header('Content-Length', str(len(body)))
-            self.end_headers()
-            self.wfile.write(body)
-            return
             self.send_header('Content-Length', str(len(body)))
             self.end_headers()
             self.wfile.write(body)
@@ -324,7 +352,7 @@ if __name__ == '__main__':
     socketserver.TCPServer.allow_reuse_address = True
     try:
         with socketserver.TCPServer(('', port), GameRelayHTTPRequestHandler) as httpd:
-            print(f'Serving Angry Mermaids on http://localhost:{port} with real-time room relay & persistent database...')
+            print(f'Serving Angry Mermaids on http://localhost:{port} with real-time room relay, fish proxy & persistent database...')
             sys.stdout.flush()
             httpd.serve_forever()
     except Exception as e:

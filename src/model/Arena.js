@@ -133,9 +133,27 @@ export class Arena {
       this.player.step(dt);
     }
 
-    // 2. Step Remote Players
+    // 2. Step Remote Players with continuous 60fps exponential smoothing
     for (const remote of this.remotePlayers.values()) {
       remote.step(dt);
+      if (typeof remote.targetX === 'number' && typeof remote.targetY === 'number') {
+        const factor = 1 - Math.exp(-25 * dt); // Buttery smooth 60fps tracking
+        const prevX = remote.x;
+        const prevY = remote.y;
+        remote.x += (remote.targetX - remote.x) * factor;
+        remote.y += (remote.targetY - remote.y) * factor;
+        if (dt > 0) {
+          remote.vx = (remote.x - prevX) / dt;
+          remote.vy = (remote.y - prevY) / dt;
+        }
+      }
+      if (typeof remote.targetFacing === 'number') {
+        let diff = remote.targetFacing - remote.facing;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        const factor = 1 - Math.exp(-25 * dt);
+        remote.facing += diff * factor;
+      }
     }
 
     // 3. Update & Step AI
@@ -391,19 +409,33 @@ export class Arena {
         isRemote: true,
         skinIndex: typeof data.skinIndex === 'number' ? data.skinIndex : 1,
       });
+      remote.targetX = remote.x;
+      remote.targetY = remote.y;
+      remote.targetFacing = remote.facing;
       this.remotePlayers.set(uid, remote);
     }
 
     if (typeof data.skinIndex === 'number') remote.skinIndex = data.skinIndex;
 
-    // Smooth position interpolation
-    if (typeof data.x === 'number') remote.x = remote.x + (data.x - remote.x) * 0.4;
-    if (typeof data.y === 'number') remote.y = remote.y + (data.y - remote.y) * 0.4;
-    if (typeof data.facing === 'number') remote.facing = data.facing;
+    // Smooth position interpolation targets (instant snap on huge teleport/spawn > 250px)
+    if (typeof data.x === 'number') {
+      remote.targetX = data.x;
+      if (Math.hypot(data.x - remote.x, (data.y ?? remote.y) - remote.y) > 250) {
+        remote.x = data.x;
+      }
+    }
+    if (typeof data.y === 'number') {
+      remote.targetY = data.y;
+      if (Math.hypot((data.x ?? remote.x) - remote.x, data.y - remote.y) > 250) {
+        remote.y = data.y;
+      }
+    }
+    if (typeof data.facing === 'number') remote.targetFacing = data.facing;
     if (typeof data.health === 'number') remote.health = data.health;
     if (typeof data.maxHealth === 'number') remote.maxHealth = data.maxHealth;
     if (typeof data.power === 'number') remote.power = data.power;
     remote.isAttacking = Boolean(data.isAttacking);
+    if (typeof data.isDashing === 'boolean') remote.isDashing = data.isDashing;
   }
 
   removeRemotePlayer(uid) {

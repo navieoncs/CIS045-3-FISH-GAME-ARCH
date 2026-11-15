@@ -5,6 +5,7 @@
  * Generated with Claude Sonnet and reviewed by the student.
  */
 import { Events } from '../core/Events.js';
+import { CONFIG } from '../config.js';
 
 export class GameController {
   constructor({ eventBus, arena, gameModel, inputController, roomService = null }) {
@@ -53,7 +54,7 @@ export class GameController {
 
     this.input.attach();
 
-    // Start 10Hz network sync if playing in a friendly battle room
+    // Start 60Hz network sync if playing in a friendly battle room
     if (this.currentRoomId && this.roomService) {
       this.#startMultiplayerSync();
     }
@@ -85,13 +86,14 @@ export class GameController {
       this.arena.syncRemotePlayer(remoteUid, remoteData);
     });
 
-    // 2. Broadcast own state 10 times per second
+    // 2. Broadcast own state at 60Hz (~16.67ms refresh rate)
+    const syncInterval = CONFIG.NETWORK_SYNC_INTERVAL_MS || (1000 / 60);
     this.syncIntervalTimer = setInterval(() => {
       if (!this.arena.player) return;
       const state = this.arena.player.serialize();
       state.name = myName;
       this.roomService.publishState(this.currentRoomId, uid, state);
-    }, 100);
+    }, syncInterval);
   }
 
   stop() {

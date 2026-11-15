@@ -9,6 +9,7 @@
  * Generated with Claude Sonnet and reviewed by the student.
  */
 import { RoomService } from './RoomService.js';
+import { CONFIG } from '../config.js';
 import { initializeApp, getApps, getApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {
   getDatabase,
@@ -23,6 +24,28 @@ export class HybridRoomService extends RoomService {
   #channels = new Map();
   #firebaseDb = null;
   #firebaseAvailable = false;
+  #isPublishingHttp = false;
+  #pendingHttpState = null;
+
+  async #flushHttpPublish() {
+    if (this.#isPublishingHttp || !this.#pendingHttpState) return;
+    this.#isPublishingHttp = true;
+    const payload = this.#pendingHttpState;
+    this.#pendingHttpState = null;
+    try {
+      await fetch('/api/room/state', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+    } catch (_) {
+    } finally {
+      this.#isPublishingHttp = false;
+      if (this.#pendingHttpState) {
+        this.#flushHttpPublish();
+      }
+    }
+  }
 
   constructor(firebaseConfig = null) {
     super();
@@ -101,16 +124,11 @@ export class HybridRoomService extends RoomService {
   async publishState(roomId, uid, state) {
     if (!roomId || !uid) return;
 
-    // 1. Post to local server HTTP relay
-    try {
-      fetch('/api/room/state', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ roomId, uid, data: state })
-      }).catch(() => {});
-    } catch (_) {}
+    // 1. Post to local server HTTP relay with zero-queue coalescing (prevents socket congestion)
+    this.#pendingHttpState = { roomId, uid, data: state };
+    this.#flushHttpPublish();
 
-    // 2. Local BroadcastChannel
+    // 2. Local BroadcastChannel (immediate zero-latency event dispatch)
     const ch = this.#getChannel(roomId);
     ch.postMessage({ type: 'state', roomId, uid, data: state });
 
@@ -140,8 +158,12 @@ export class HybridRoomService extends RoomService {
   onRemoteState(roomId, myUid, callback) {
     const unsubs = [];
 
-    // 1. Local HTTP relay poll at 12Hz (80ms) — guaranteed cross-browser & Incognito sync
+    // 1. Local HTTP relay poll at 60Hz (~16.67ms) with non-overlapping flight guard
+    let isPolling = false;
+    const pollInterval = Math.round(CONFIG.NETWORK_SYNC_INTERVAL_MS || (1000 / 60)); // ~16ms (60Hz)
     const pollTimer = setInterval(async () => {
+      if (isPolling) return;
+      isPolling = true;
       try {
         const res = await fetch(`/api/room/${encodeURIComponent(roomId)}?uid=${encodeURIComponent(myUid)}`);
         if (res.ok) {
@@ -154,8 +176,11 @@ export class HybridRoomService extends RoomService {
             }
           }
         }
-      } catch (_) {}
-    }, 80);
+      } catch (_) {
+      } finally {
+        isPolling = false;
+      }
+    }, pollInterval);
     unsubs.push(() => clearInterval(pollTimer));
 
     // 2. Check existing cached state in localStorage for instant presence

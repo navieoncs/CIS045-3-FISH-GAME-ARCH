@@ -38,4 +38,6 @@ export const CONFIG = Object.freeze({
   GROWTH_POWER_PER_KILL: 1,
   HEALTH_SCALE_PER_POWER: 0,
   DAMAGE_SCALE_PER_POWER: 0,
+  NETWORK_SYNC_HZ: 60,
+  NETWORK_SYNC_INTERVAL_MS: 1000 / 60, // 60Hz (~16.67ms) refresh rate for multiplayer network sync
 });

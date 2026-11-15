@@ -319,6 +319,67 @@ body {
   box-shadow: 0 0 10px rgba(0, 229, 255, 0.2);
 }
 
+/* Password Input with Show/Hide Eye Toggle */
+.password-input-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.password-input-wrapper input {
+  padding-right: 2.8rem !important; /* Space for eye toggle button */
+}
+
+.btn-toggle-password {
+  position: absolute;
+  right: 0.75rem;
+  top: 50%;
+  transform: translateY(-50%);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  color: #80deea;
+  padding: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  transition: color 0.2s ease, transform 0.15s ease, background 0.2s ease;
+  z-index: 2;
+}
+
+.btn-toggle-password:hover {
+  color: #00e5ff;
+  background: rgba(0, 229, 255, 0.1);
+}
+
+.btn-toggle-password:active {
+  transform: translateY(-50%) scale(0.9);
+}
+
+.password-requirements {
+  margin-top: 0.4rem;
+  font-size: 0.75rem;
+  color: #80deea;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.req-item {
+  transition: color 0.2s ease;
+}
+
+.req-item.valid {
+  color: #00e676;
+  font-weight: 600;
+}
+
+.req-item.invalid {
+  color: #ff5252;
+}
+
 /* ============================================================
    Buttons — Primary
    ============================================================ */

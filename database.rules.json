@@ -11,13 +11,13 @@
     },
     "rooms": {
       "$roomId": {
-        ".read": "auth != null",
+        ".read": true,
         "meta": {
-          ".write": "auth != null && !data.exists()"
+          ".write": true
         },
         "players": {
           "$uid": {
-            ".write": "auth != null && ($uid === auth.uid || $uid.beginsWith(auth.uid + '_'))"
+            ".write": true
           }
         }
       }

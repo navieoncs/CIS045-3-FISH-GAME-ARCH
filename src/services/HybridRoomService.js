@@ -23,6 +23,9 @@ export class HybridRoomService extends RoomService {
   #httpRelayAvailable = true;
   #isPublishingHttp = false;
   #pendingHttpState = null;
+  #isPublishingFirebase = false;
+  #pendingFirebaseState = null;
+  #loggedRtdbWriteError = false;
 
   #safeUid(uid) {
     return String(uid || 'guest').replace(/[.#$\[\]\/]/g, '_');
@@ -51,6 +54,31 @@ export class HybridRoomService extends RoomService {
       this.#isPublishingHttp = false;
       if (this.#httpRelayAvailable && this.#pendingHttpState) {
         this.#flushHttpPublish();
+      }
+    }
+  }
+
+  async #flushFirebasePublish() {
+    if (!this.#firebaseAvailable || !this.#firebaseDb || this.#isPublishingFirebase || !this.#pendingFirebaseState) {
+      return;
+    }
+    this.#isPublishingFirebase = true;
+    const { roomId, uid, state } = this.#pendingFirebaseState;
+    this.#pendingFirebaseState = null;
+    try {
+      const safeRoom = this.#safeRoomId(roomId);
+      const safeUid = this.#safeUid(uid);
+      const playerRef = ref(this.#firebaseDb, `rooms/${safeRoom}/players/${safeUid}`);
+      await set(playerRef, { ...state, lastSeen: Date.now() });
+    } catch (err) {
+      if (!this.#loggedRtdbWriteError) {
+        this.#loggedRtdbWriteError = true;
+        console.warn('[HybridRoomService/RTDB] publishState failed:', err?.code || err?.message);
+      }
+    } finally {
+      this.#isPublishingFirebase = false;
+      if (this.#pendingFirebaseState) {
+        this.#flushFirebasePublish();
       }
     }
   }
@@ -157,12 +185,8 @@ export class HybridRoomService extends RoomService {
     } catch (_) {}
 
     if (this.#firebaseAvailable && this.#firebaseDb) {
-      try {
-        const safeRoom = this.#safeRoomId(roomId);
-        const safeUid = this.#safeUid(uid);
-        const playerRef = ref(this.#firebaseDb, `rooms/${safeRoom}/players/${safeUid}`);
-        set(playerRef, { ...state, lastSeen: Date.now() }).catch(() => {});
-      } catch (_) {}
+      this.#pendingFirebaseState = { roomId, uid, state };
+      this.#flushFirebasePublish();
     }
   }
 
@@ -245,9 +269,8 @@ export class HybridRoomService extends RoomService {
         const fbUnsub = onValue(playersRef, (snapshot) => {
           if (!snapshot.exists()) return;
           const all = snapshot.val();
-          const now = Date.now();
           for (const [uid, pData] of Object.entries(all)) {
-            if (uid !== mySafeUid && (!pData.lastSeen || now - pData.lastSeen < 30000)) {
+            if (uid !== mySafeUid) {
               callback(uid, pData);
             }
           }
@@ -342,9 +365,8 @@ export class HybridRoomService extends RoomService {
         const fbUnsub = onValue(playersRef, (snapshot) => {
           if (!snapshot.exists()) return;
           const all = snapshot.val();
-          const now = Date.now();
           for (const [uid, pData] of Object.entries(all)) {
-            if (uid !== mySafeUid && (!pData.lastSeen || now - pData.lastSeen < 30000)) {
+            if (uid !== mySafeUid) {
               onceCallback(uid, pData);
             }
           }

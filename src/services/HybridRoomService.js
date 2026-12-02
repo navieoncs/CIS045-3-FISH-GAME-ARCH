@@ -1,3 +1,9 @@
+/**
+ * @fileoverview Multi-transport room synchronization (HTTP relay, BroadcastChannel, localStorage, Firebase RTDB).
+ * @references
+ *  - Firebase JS SDK v10.12.2 Realtime Database (https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js)
+ *  - Generated with AI assistance (Claude Sonnet / Gemini); reviewed and tested by student (see AI_USAGE.md).
+ */
 import { RoomService } from './RoomService.js';
 import { CONFIG } from '../config.js';
 import { initializeApp, getApps, getApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';

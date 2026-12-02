@@ -1,3 +1,8 @@
+/**
+ * @fileoverview Reusable Finite State Machine supporting guards, onEnter/onExit hooks, and timed transitions.
+ * @references
+ *  - Generated with AI assistance (Claude Sonnet); reviewed by student (see AI_USAGE.md).
+ */
 export class StateMachine {
   #states;
   #current;

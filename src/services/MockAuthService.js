@@ -1,3 +1,8 @@
+/**
+ * @fileoverview Offline localStorage mock authentication service implementing AuthService.
+ * @references
+ *  - Generated with AI assistance (Claude Sonnet); reviewed by student (see AI_USAGE.md).
+ */
 import { AuthService } from './AuthService.js';
 
 const USERS_KEY   = 'mermaid_arena_users';

@@ -1,3 +1,9 @@
+# CIS045-3 Distributed Service Architectures — Assignment 1
+# Local HTTP relay, static file server, and Fish API CORS proxy.
+# References:
+#   - Python standard library (http.server, socketserver, urllib.request, json)
+#   - Marc Conrad Fish Game API: https://marcconrad.com/uob/fish/api.php
+#   - Relay server logic developed with AI assistance (Gemini); reviewed and tested by student.
 import http.server
 import socketserver
 import sys

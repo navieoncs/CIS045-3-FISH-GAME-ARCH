@@ -1,3 +1,8 @@
+/**
+ * @fileoverview Main requestAnimationFrame loop coordinator and multiplayer state synchronization loop.
+ * @references
+ *  - Generated with AI assistance (Claude Sonnet / Gemini); reviewed by student (see AI_USAGE.md).
+ */
 import { Events } from '../core/Events.js';
 import { CONFIG } from '../config.js';
 

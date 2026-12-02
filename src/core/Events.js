@@ -1,3 +1,8 @@
+/**
+ * @fileoverview Centralized registry of frozen event name constants used across Model, View, and Controller layers.
+ * @references
+ *  - Generated with AI assistance (Claude Sonnet); reviewed by student (see AI_USAGE.md).
+ */
 export const Events = Object.freeze({
   INPUT_MOVE:            'input:move',
   INPUT_ATTACK:          'input:attack',

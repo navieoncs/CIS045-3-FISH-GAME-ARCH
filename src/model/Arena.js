@@ -1,3 +1,8 @@
+/**
+ * @fileoverview 2D Arena simulation model (bounds, knife arc collision, fish particles, AI & remote player sync).
+ * @references
+ *  - Generated with AI assistance (Claude Sonnet / Gemini); reviewed and updated by student (see AI_USAGE.md).
+ */
 import { CONFIG } from '../config.js';
 import { Events } from '../core/Events.js';
 import { Mermaid } from './Mermaid.js';
@@ -292,6 +297,7 @@ export class Arena {
                 victimName: victim.name,
                 killerId: attacker.id,
                 killerName: attacker.name,
+                killerIsPlayer: attacker.isPlayer,
                 isPlayer: victim.isPlayer,
               });
             }
@@ -314,6 +320,7 @@ export class Arena {
           this.bus.emit(Events.PEARL_COLLECTED, {
             id: fish.id,
             eaterId: eater.id,
+            eaterIsPlayer: eater.isPlayer,
             value: fish.value,
             healthHealed: healed,
             x: fish.x,

@@ -1,3 +1,8 @@
+/**
+ * @fileoverview Heads-up display (health, power, score, kill-feed notifications) driven by EventBus events.
+ * @references
+ *  - Generated with AI assistance (Claude Sonnet / Gemini); reviewed by student (see AI_USAGE.md).
+ */
 import { Events } from '../core/Events.js';
 
 export class HudView {

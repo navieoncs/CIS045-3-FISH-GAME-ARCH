@@ -1,3 +1,8 @@
+/**
+ * @fileoverview Mermaid combatant entity (health, power, knife attack cooldowns, dash, serialization).
+ * @references
+ *  - Generated with AI assistance (Claude Sonnet / Gemini); movement speeds tuned and reviewed by student (see AI_USAGE.md).
+ */
 import { CONFIG } from '../config.js';
 
 export class Mermaid {

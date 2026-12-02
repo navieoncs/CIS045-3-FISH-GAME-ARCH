@@ -1,3 +1,10 @@
+/**
+ * @fileoverview Central configuration constants and service credentials.
+ * @references
+ *  - Fish Game API: https://marcconrad.com/uob/fish/api.php
+ *  - Firebase Project Configuration (Firebase Console)
+ *  - Structure generated with AI assistance (Claude Sonnet / Gemini); configured with student Firebase credentials (see AI_USAGE.md).
+ */
 export const CONFIG = Object.freeze({
   USE_MOCKS: false,
   FISH_API_URL: 'https://marcconrad.com/uob/fish/api.php',

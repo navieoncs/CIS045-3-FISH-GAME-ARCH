@@ -1,15 +1,11 @@
 # Fish API Notes
 
-> TODO: Paste the full text of https://marcconrad.com/uob/fish/doc.php here.
-> Also paste one real sample JSON response from the API.
-> The agent will read this file before implementing HttpFishService.
-
-## API URL
-https://marcconrad.com/uob/fish/api.php
-
-## Known fields (fill in after reading the doc)
-- Request method: ?
-- Response format: JSON
-- Image field: ?
-- Count field: ?
-- Answer checking: ?
+- **Documentation:** `https://marcconrad.com/uob/fish/doc.php`
+- **API Endpoint:** `https://marcconrad.com/uob/fish/api.php`
+- **Request Method:** `GET`
+- **Response Format:** JSON (e.g., `{"question": "<image_url>", "fish": <number>, "chest": <number>}` or `solution` field depending on endpoint variant)
+- **Timeout & Retry Strategy (`src/services/HttpFishService.js`):**
+  - First attempt calls `/api/fish` via `dev_server.py` (avoids browser CORS issues); retry (`FISH_RETRY_COUNT: 1`) calls `CONFIG.FISH_API_URL` directly with `AbortController` (`FISH_TIMEOUT_MS: 4000`).
+  - `mapApiResponseToPuzzle(raw)` normalizes `question` / `image` / `url` / `imageUrl` and `fish` / `solution` / `count` (preserving `0` without coercing to `null`).
+  - If all network attempts fail, `MockFishService` generates a local SVG puzzle with `isFallback: true`.
+- **Answer Checking:** Numeric comparison (`parseInt(guess, 10) === puzzle.expectedCount`) performed client-side in `HttpFishService.checkAnswer(puzzle, guess)`.

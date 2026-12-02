@@ -1,3 +1,8 @@
+/**
+ * @fileoverview Captures keyboard and mouse/pointer DOM events and emits normalized game input events.
+ * @references
+ *  - Generated with AI assistance (Claude Sonnet / Gemini); reviewed by student (see AI_USAGE.md).
+ */
 import { Events } from '../core/Events.js';
 
 export class InputController {

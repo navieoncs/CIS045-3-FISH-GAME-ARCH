@@ -1,3 +1,10 @@
+/**
+ * @fileoverview Parallax landing screen, authentication UI, player dashboard, leaderboard, and multiplayer room modal.
+ * @references
+ *  - GSAP & ScrollTrigger 3.12.5 (https://gsap.com/)
+ *  - Lenis Smooth Scroll 1.0.42 (https://lenis.darkroom.engineering/)
+ *  - UI logic and parallax setup developed with AI assistance (Claude Sonnet / Gemini); reviewed and patched by student (see AI_USAGE.md).
+ */
 export function initParallax() {
 
   gsap.registerPlugin(ScrollTrigger);
@@ -752,21 +759,36 @@ export function initAuth(authService, playerStore) {
     const top10 = allSorted.slice(0, 10);
     let myEntryInTop10 = false;
 
+    const createLeaderboardRow = (rank, name, score, isMe) => {
+      const div = document.createElement('div');
+      div.className = `leaderboard-entry ${isMe ? 'is-me' : ''}`;
+
+      const rankSpan = document.createElement('span');
+      rankSpan.className = 'leaderboard-rank';
+      rankSpan.textContent = `#${rank}`;
+
+      const nameSpan = document.createElement('span');
+      nameSpan.className = 'leaderboard-name';
+      nameSpan.textContent = name;
+      if (isMe) {
+        const youBadge = document.createElement('span');
+        youBadge.className = 'leaderboard-you-badge';
+        youBadge.textContent = 'YOU';
+        nameSpan.append(' ', youBadge);
+      }
+
+      const scoreSpan = document.createElement('span');
+      scoreSpan.className = 'leaderboard-score';
+      scoreSpan.textContent = score.toLocaleString();
+
+      div.append(rankSpan, nameSpan, scoreSpan);
+      return div;
+    };
+
     top10.forEach(entry => {
       const isMe = (entry.uid === cleanCurrentUid || entry.name === currentName);
       if (isMe) myEntryInTop10 = true;
-
-      const div = document.createElement('div');
-      div.className = `leaderboard-entry ${isMe ? 'is-me' : ''}`;
-      div.innerHTML = `
-        <span class="leaderboard-rank">#${entry.rank}</span>
-        <span class="leaderboard-name">
-          ${entry.name}
-          ${isMe ? '<span class="leaderboard-you-badge">YOU</span>' : ''}
-        </span>
-        <span class="leaderboard-score">${entry.score.toLocaleString()}</span>
-      `;
-      lbList.appendChild(div);
+      lbList.appendChild(createLeaderboardRow(entry.rank, entry.name, entry.score, isMe));
     });
 
     if (!myEntryInTop10 && myProfile && (myProfile.highScore || 0) > 0) {
@@ -778,17 +800,9 @@ export function initAuth(authService, playerStore) {
       divider.textContent = '── YOUR RANKING ──';
       lbList.appendChild(divider);
 
-      const myDiv = document.createElement('div');
-      myDiv.className = 'leaderboard-entry is-me';
-      myDiv.innerHTML = `
-        <span class="leaderboard-rank">#${myRank > 0 ? myRank : allSorted.length + 1}</span>
-        <span class="leaderboard-name">
-          ${currentName}
-          <span class="leaderboard-you-badge">YOU</span>
-        </span>
-        <span class="leaderboard-score">${myScore.toLocaleString()}</span>
-      `;
-      lbList.appendChild(myDiv);
+      lbList.appendChild(
+        createLeaderboardRow(myRank > 0 ? myRank : allSorted.length + 1, currentName, myScore, true)
+      );
     }
 
     lbOverlay.classList.remove('hidden');

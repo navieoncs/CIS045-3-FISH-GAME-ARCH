@@ -1,3 +1,8 @@
+/**
+ * @fileoverview Autonomous AI controller implementing Wander, Chase, Flee, and Attack states.
+ * @references
+ *  - Generated with AI assistance (Claude Sonnet / Gemini); reviewed by student (see AI_USAGE.md).
+ */
 import { CONFIG } from '../config.js';
 
 export const AiState = Object.freeze({

@@ -1,3 +1,8 @@
+/**
+ * @fileoverview Local REST + localStorage player store implementing PlayerStore for offline/mock mode.
+ * @references
+ *  - Generated with AI assistance (Claude Sonnet); reviewed by student (see AI_USAGE.md).
+ */
 import { PlayerStore } from './PlayerStore.js';
 
 const PROFILES_KEY = 'mermaid_arena_profiles';

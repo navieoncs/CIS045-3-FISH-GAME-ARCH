@@ -1,3 +1,8 @@
+/**
+ * @fileoverview Lightweight Publish/Subscribe EventBus (Observer pattern) for decoupled event-driven communication.
+ * @references
+ *  - Generated with AI assistance (Claude Sonnet); reviewed by student (see AI_USAGE.md).
+ */
 export class EventBus {
   #handlers = new Map();
 

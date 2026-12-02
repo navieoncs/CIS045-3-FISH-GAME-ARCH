@@ -1,3 +1,9 @@
+/**
+ * @fileoverview Firebase Realtime Database room synchronization implementation of RoomService.
+ * @references
+ *  - Firebase JS SDK v10.12.2 Realtime Database (https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js)
+ *  - Generated with AI assistance (Claude Sonnet / Gemini); reviewed by student (see AI_USAGE.md).
+ */
 import { initializeApp, getApps, getApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {
   getDatabase,

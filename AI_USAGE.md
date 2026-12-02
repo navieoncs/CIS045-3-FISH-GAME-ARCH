@@ -15,7 +15,7 @@
 | `src/services/FirebaseAuthService.js` | Firebase Auth (email+password) via CDN modular SDK | Claude Sonnet / Gemini | Reviewed |
 | `src/services/PlayerStore.js` | Abstract persistence interface for scores | Claude Sonnet | Reviewed |
 | `src/services/LocalPlayerStore.js` | localStorage mock store | Claude Sonnet | Reviewed |
-| `src/services/FirebasePlayerStore.js` | Realtime Database score & profile storage | Claude Sonnet / Gemini | Reviewed |
+| `src/services/FirebasePlayerStore.js` | Cloud Firestore player profile & leaderboard storage (with local REST/localStorage fallbacks) | Claude Sonnet / Gemini | Reviewed |
 | `src/services/FishService.js` | Abstract Fish API interface | Claude Sonnet | Reviewed |
 | `src/services/HttpFishService.js` | HTTP client with AbortController timeout & retry | Claude Sonnet / Gemini | Reviewed |
 | `src/services/MockFishService.js` | Offline SVG fish puzzle fallback | Claude Sonnet | Reviewed |
@@ -33,4 +33,6 @@
 | `index.html` | HTML markup, video background, and canvas layer | Claude Sonnet / Gemini | Reviewed |
 | `css/style.css` | Complete stylesheet for parallax, dashboard, HUD, and modal | Claude Sonnet / Gemini | Reviewed |
 | `database.rules.json` | Firebase Realtime Database security rules | Claude Sonnet / Gemini | Reviewed |
+| `firestore.rules` | Cloud Firestore security rules for `players/{uid}` | Gemini | Reviewed |
+| `dev_server.py` | Local Python HTTP relay, persistent DB fallback, and `/api/fish` CORS proxy | Gemini | Reviewed & tested |
 

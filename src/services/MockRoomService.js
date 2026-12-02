@@ -1,3 +1,8 @@
+/**
+ * @fileoverview BroadcastChannel local multi-tab room sync mock implementing RoomService.
+ * @references
+ *  - Generated with AI assistance (Claude Sonnet); reviewed by student (see AI_USAGE.md).
+ */
 import { RoomService } from './RoomService.js';
 
 export class MockRoomService extends RoomService {

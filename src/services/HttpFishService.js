@@ -1,3 +1,9 @@
+/**
+ * @fileoverview HTTP/JSON client and response mapper for the external Marc Conrad Fish Game API.
+ * @references
+ *  - Marc Conrad Fish Game API: https://marcconrad.com/uob/fish/api.php (docs: https://marcconrad.com/uob/fish/doc.php)
+ *  - Generated with AI assistance (Claude Sonnet / Gemini); reviewed and tested by student (see AI_USAGE.md).
+ */
 import { FishService } from './FishService.js';
 import { MockFishService } from './MockFishService.js';
 import { CONFIG } from '../config.js';

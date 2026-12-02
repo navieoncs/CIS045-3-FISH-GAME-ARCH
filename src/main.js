@@ -1,3 +1,8 @@
+/**
+ * @fileoverview Application Composition Root — wires EventBus, MVC components, and external services via Dependency Injection.
+ * @references
+ *  - Architecture scaffolded with AI assistance (Claude Sonnet / Gemini); reviewed and integrated by student (see AI_USAGE.md).
+ */
 import { CONFIG } from './config.js';
 import { EventBus } from './core/EventBus.js';
 import { Events } from './core/Events.js';
@@ -116,9 +121,10 @@ function launchGame(roomId = null, isHost = false) {
 }
 
 function exitGame() {
+  const alreadySavedOnGameOver = gameModel.phase === 'gameover';
   gameController.stop();
 
-  if (playerStore && gameModel.user && (gameModel.score || 0) > 0) {
+  if (!alreadySavedOnGameOver && playerStore && gameModel.user && (gameModel.score || 0) > 0) {
     const user = gameModel.user;
     const saveUid = user.accountUid || (user.uid ? user.uid.replace(/#.*/, '') : 'guest_player');
     const safeUid = String(saveUid).replace(/[.#$\[\]]/g, '_');

@@ -1,3 +1,8 @@
+/**
+ * @fileoverview HTML5 Canvas renderer for the 1080p arena, character sprites, knife slash arcs, and swimming fish.
+ * @references
+ *  - Generated with AI assistance (Claude Sonnet / Gemini); reviewed and tested by student (see AI_USAGE.md).
+ */
 import { Events } from '../core/Events.js';
 import { CONFIG } from '../config.js';
 

@@ -11,6 +11,7 @@ import {
   getDatabase,
   ref,
   set,
+  get,
   onValue,
   onDisconnect,
   remove
@@ -276,7 +277,7 @@ export class HybridRoomService extends RoomService {
         const safeRoom = this.#safeRoomId(roomId);
         const playersRef = ref(this.#firebaseDb, `rooms/${safeRoom}/players`);
         const knownFirebaseUids = new Set();
-        const fbUnsub = onValue(playersRef, (snapshot) => {
+        const syncSnapshot = (snapshot) => {
           const all = snapshot.exists() ? snapshot.val() : {};
           const currentUids = new Set();
           for (const [uid, pData] of Object.entries(all)) {
@@ -292,10 +293,17 @@ export class HybridRoomService extends RoomService {
               callback(prevUid, { _removed: true });
             }
           }
-        }, (err) => {
+        };
+        const fbUnsub = onValue(playersRef, syncSnapshot, (err) => {
           console.warn('[HybridRoomService/RTDB] onRemoteState error:', err?.code || err?.message);
         });
         unsubs.push(() => fbUnsub());
+
+        // Periodic snapshot resync every 3s in case an initial onValue event was missed
+        const resyncTimer = setInterval(() => {
+          get(playersRef).then(syncSnapshot).catch(() => {});
+        }, 3000);
+        unsubs.push(() => clearInterval(resyncTimer));
       } catch (_) {}
     }
 

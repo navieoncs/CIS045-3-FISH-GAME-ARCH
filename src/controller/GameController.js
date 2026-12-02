@@ -76,7 +76,9 @@ export class GameController {
   }
 
   start(roomId = null) {
-    if (this.isRunning) return;
+    if (this.isRunning) {
+      this.stop();
+    }
     this.isRunning = true;
     this.lastTime = performance.now();
     this.currentRoomId = roomId;

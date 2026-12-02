@@ -1107,6 +1107,12 @@ export class ArenaView {
     ctx.scale(flipX, 1);
     ctx.rotate(swimTilt * flipX);
 
+    // Subtle always-on glow so the player is easy to spot in the arena.
+    if (m.isPlayer) {
+      ctx.shadowColor = '#00e5ff';
+      ctx.shadowBlur = 14;
+    }
+
     if (sprite && sprite.complete && sprite.naturalWidth > 0) {
       if (isHit) {
         ctx.filter = 'brightness(2.2) drop-shadow(0 0 12px #ffffff)';

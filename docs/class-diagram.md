@@ -109,7 +109,6 @@ classDiagram
         +leaveRoom(roomId, uid)
     }
     class HybridRoomService
-    class FirebaseRoomService
     class MockRoomService
 
     Arena "1" *-- "1..*" Mermaid : manages
@@ -130,6 +129,5 @@ classDiagram
     PlayerStore <|-- FirebasePlayerStore
     PlayerStore <|-- LocalPlayerStore
     RoomService <|-- HybridRoomService
-    RoomService <|-- FirebaseRoomService
     RoomService <|-- MockRoomService
 ```

@@ -1,3 +1,9 @@
+/**
+ * @fileoverview Unit tests for Arena initialization, combat, pearls, and remote player sync.
+ * @references
+ *  - Built-in Node.js test runner (node:test, node:assert/strict)
+ *  - Test cases drafted with AI assistance (Claude Sonnet / Gemini); reviewed and verified by student.
+ */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Arena } from '../src/model/Arena.js';

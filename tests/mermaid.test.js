@@ -1,3 +1,9 @@
+/**
+ * @fileoverview Unit tests for Mermaid stats, damage, power growth, attack, and dash cooldowns.
+ * @references
+ *  - Built-in Node.js test runner (node:test, node:assert/strict)
+ *  - Test cases drafted with AI assistance (Claude Sonnet); reviewed and verified by student.
+ */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Mermaid } from '../src/model/Mermaid.js';

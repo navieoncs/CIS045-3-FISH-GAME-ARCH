@@ -1,4 +1,20 @@
-# AI Usage Log (CIS045-3 Assignment 1)
+# Code Provenance, External Software & AI Usage Log (CIS045-3 Assignment 1)
+
+In accordance with the CIS045-3 assignment brief, this document (together with `@references` comments at the top of every source file) clearly identifies what was created/customized by the student, what comes from external third-party software/APIs, and where generative AI was used to assist with code.
+
+## 1. Student Design, Configuration & Modifications
+- **Game Concept & Visual Assets:** Original game concept (*Angry Mermaids*), hero video (`Home Screen.mp4`), arena background (`INGAMEBACKGROUND.jpeg`), and mermaid sprite sheets (`mermaid-1..7.png`, `Mermaids (1..7).jpg`).
+- **Cloud & API Configuration (`src/config.js`):** Configured Firebase project (`anrgymermaids` — Auth, Firestore, Realtime Database), `USE_MOCKS: false`, and live Marc Conrad Fish Game API integration.
+- **Tuning, Integration & Fixes:** Tuned combat/movement parameters (`Mermaid.js`, `config.js`), tested and directed fixes for UID-based scoring (`Arena.js`, `GameModel.js`), duplicate save prevention (`main.js`), XSS-safe leaderboard DOM rendering (`loading.js`), and Firestore security rules (`firestore.rules`).
+- **Architecture Review & Video Presentation:** Reviewed all modules, verified all 34 unit tests (`tests/*.test.js`), and produced the original video walkthrough in the student's own voice.
+
+## 2. External Third-Party Software & Web Services Used
+- **Marc Conrad Fish Game API:** `https://marcconrad.com/uob/fish/api.php` (docs: `https://marcconrad.com/uob/fish/doc.php`) — consumed via `src/services/HttpFishService.js` and proxied via `dev_server.py`.
+- **Firebase JS SDK v10.12.2 (Google CDN):** `firebase-app.js`, `firebase-auth.js`, `firebase-firestore.js`, `firebase-database.js` — used in `FirebaseAuthService.js`, `FirebasePlayerStore.js`, and `HybridRoomService.js`.
+- **GSAP & ScrollTrigger 3.12.5 (GreenSock CDN)** and **Lenis 1.0.42 (jsDelivr CDN):** Loaded in `index.html` and used in `src/loading.js` (`initParallax`) for landing-page scroll animations.
+- **Platform Runtimes:** Python 3 standard library (`http.server`, `socketserver`, `urllib.request`, `json` in `dev_server.py`) and Node.js built-in test runner (`node:test`, `node:assert/strict` in `tests/*.test.js`).
+
+## 3. AI-Assisted Code Log (Per File)
 
 | File | What was generated | Source | What student changed |
 |---|---|---|---|
@@ -21,7 +37,6 @@
 | `src/services/MockFishService.js` | Offline SVG fish puzzle fallback | Claude Sonnet | Reviewed |
 | `src/services/RoomService.js` | Abstract multiplayer room interface | Claude Sonnet / Gemini | Reviewed |
 | `src/services/HybridRoomService.js` | Multi-transport room service (BroadcastChannel + localStorage + Firebase) | Claude Sonnet / Gemini | Reviewed & tested |
-| `src/services/FirebaseRoomService.js` | Realtime Database multiplayer state sync | Claude Sonnet / Gemini | Reviewed |
 | `src/services/MockRoomService.js` | BroadcastChannel local multi-window sync | Claude Sonnet / Gemini | Reviewed |
 | `src/controller/InputController.js` | Keyboard & mouse input handler | Claude Sonnet / Gemini | Reviewed |
 | `src/controller/GameController.js` | Fixed timestep loop & multiplayer synchronizer | Claude Sonnet / Gemini | Reviewed |
@@ -35,4 +50,6 @@
 | `database.rules.json` | Firebase Realtime Database security rules | Claude Sonnet / Gemini | Reviewed |
 | `firestore.rules` | Cloud Firestore security rules for `players/{uid}` | Gemini | Reviewed |
 | `dev_server.py` | Local Python HTTP relay, persistent DB fallback, and `/api/fish` CORS proxy | Gemini | Reviewed & tested |
+| `netlify.toml` | Netlify static publish + `/api/fish` redirect configuration | Gemini | Reviewed |
+| `netlify/functions/fish-proxy.js` | Netlify serverless CORS proxy for the Marc Conrad Fish Game API | Gemini | Reviewed & syntax-checked |
 

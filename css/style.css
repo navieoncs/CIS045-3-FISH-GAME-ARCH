@@ -1,3 +1,9 @@
+/**
+ * Stylesheet for Mermaid Arena (parallax landing hero, auth card, dashboard, HUD, puzzle modal).
+ * Attribution:
+ *  - Base CSS rules drafted with AI assistance (Claude Sonnet / Gemini);
+ *    visual palette, layout adjustments, and asset styling customized and reviewed by student (see AI_USAGE.md).
+ */
 *, *::before, *::after {
   box-sizing: border-box;
   margin: 0;
@@ -125,6 +131,9 @@ body {
   font-family: inherit;
   letter-spacing: 0.1em;
   cursor: pointer;
+  pointer-events: auto;
+  position: relative;
+  z-index: 4;
   border-radius: 4px;
   transition: all 0.3s;
   animation: pulse-glow 2s ease-in-out infinite;
@@ -356,6 +365,40 @@ body {
 
 .btn-primary:active {
   transform: translateY(0);
+}
+
+.btn-google {
+  width: 100%;
+  padding: 0.72rem 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  border-radius: 8px;
+  color: #0d1b2a;
+  font-size: 0.95rem;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  letter-spacing: 0.02em;
+}
+
+.btn-google:hover:not(:disabled) {
+  background: #ffffff;
+  box-shadow: 0 0 18px rgba(0, 229, 255, 0.35);
+  transform: translateY(-1px);
+}
+
+.btn-google:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.btn-google:disabled {
+  opacity: 0.65;
+  cursor: wait;
 }
 
 .btn-guest {

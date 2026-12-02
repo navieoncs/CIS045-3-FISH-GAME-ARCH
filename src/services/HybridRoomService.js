@@ -20,24 +20,36 @@ export class HybridRoomService extends RoomService {
   #channels = new Map();
   #firebaseDb = null;
   #firebaseAvailable = false;
+  #httpRelayAvailable = true;
   #isPublishingHttp = false;
   #pendingHttpState = null;
 
+  #safeUid(uid) {
+    return String(uid || 'guest').replace(/[.#$\[\]\/]/g, '_');
+  }
+
+  #safeRoomId(roomId) {
+    return String(roomId || 'default').replace(/[.#$\[\]\/]/g, '_');
+  }
+
   async #flushHttpPublish() {
-    if (this.#isPublishingHttp || !this.#pendingHttpState) return;
+    if (!this.#httpRelayAvailable || this.#isPublishingHttp || !this.#pendingHttpState) return;
     this.#isPublishingHttp = true;
     const payload = this.#pendingHttpState;
     this.#pendingHttpState = null;
     try {
-      await fetch('/api/room/state', {
+      const res = await fetch('/api/room/state', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       });
+      if (res.status === 404 || res.status === 405) {
+        this.#httpRelayAvailable = false;
+      }
     } catch (_) {
     } finally {
       this.#isPublishingHttp = false;
-      if (this.#pendingHttpState) {
+      if (this.#httpRelayAvailable && this.#pendingHttpState) {
         this.#flushHttpPublish();
       }
     }
@@ -58,6 +70,7 @@ export class HybridRoomService extends RoomService {
   }
 
   #getChannel(roomId) {
+    if (typeof BroadcastChannel === 'undefined') return null;
     if (!this.#channels.has(roomId)) {
       const channel = new BroadcastChannel(`mermaid_arena_room_${roomId}`);
       this.#channels.set(roomId, channel);
@@ -70,17 +83,22 @@ export class HybridRoomService extends RoomService {
   }
 
   async joinRoom(roomId, playerData) {
-
-    try {
-      fetch('/api/room/join', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ roomId, uid: playerData.uid, data: playerData })
-      }).catch(() => {});
-    } catch (_) {}
+    if (this.#httpRelayAvailable) {
+      try {
+        fetch('/api/room/join', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ roomId, uid: playerData.uid, data: playerData })
+        }).then((res) => {
+          if (res.status === 404 || res.status === 405) {
+            this.#httpRelayAvailable = false;
+          }
+        }).catch(() => {});
+      } catch (_) {}
+    }
 
     const ch = this.#getChannel(roomId);
-    ch.postMessage({ type: 'player:joined', roomId, uid: playerData.uid, data: playerData });
+    ch?.postMessage({ type: 'player:joined', roomId, uid: playerData.uid, data: playerData });
 
     try {
       localStorage.setItem(`mermaid_sync_${roomId}_${playerData.uid}`, JSON.stringify({
@@ -94,7 +112,9 @@ export class HybridRoomService extends RoomService {
 
     if (this.#firebaseAvailable && this.#firebaseDb) {
       try {
-        const playerRef = ref(this.#firebaseDb, `rooms/${roomId}/players/${playerData.uid}`);
+        const safeRoom = this.#safeRoomId(roomId);
+        const safeUid = this.#safeUid(playerData.uid);
+        const playerRef = ref(this.#firebaseDb, `rooms/${safeRoom}/players/${safeUid}`);
         await set(playerRef, {
           name: playerData.name || 'Fighter',
           x: playerData.x || 1000,
@@ -103,12 +123,13 @@ export class HybridRoomService extends RoomService {
           health: playerData.health || 100,
           maxHealth: playerData.maxHealth || 100,
           power: playerData.power || 1,
+          skinIndex: playerData.skinIndex ?? (playerData.isHost ? 0 : 1),
           isAttacking: false,
           lastSeen: Date.now(),
         });
         try { onDisconnect(playerRef).remove(); } catch (_) {}
       } catch (err) {
-
+        console.warn('[HybridRoomService/RTDB] joinRoom failed:', err?.code || err?.message);
       }
     }
     return roomId;
@@ -117,11 +138,13 @@ export class HybridRoomService extends RoomService {
   async publishState(roomId, uid, state) {
     if (!roomId || !uid) return;
 
-    this.#pendingHttpState = { roomId, uid, data: state };
-    this.#flushHttpPublish();
+    if (this.#httpRelayAvailable) {
+      this.#pendingHttpState = { roomId, uid, data: state };
+      this.#flushHttpPublish();
+    }
 
     const ch = this.#getChannel(roomId);
-    ch.postMessage({ type: 'state', roomId, uid, data: state });
+    ch?.postMessage({ type: 'state', roomId, uid, data: state });
 
     try {
       localStorage.setItem(`mermaid_sync_${roomId}_${uid}`, JSON.stringify({
@@ -135,27 +158,35 @@ export class HybridRoomService extends RoomService {
 
     if (this.#firebaseAvailable && this.#firebaseDb) {
       try {
-        const playerRef = ref(this.#firebaseDb, `rooms/${roomId}/players/${uid}`);
-        set(playerRef, { ...state, lastSeen: Date.now() });
+        const safeRoom = this.#safeRoomId(roomId);
+        const safeUid = this.#safeUid(uid);
+        const playerRef = ref(this.#firebaseDb, `rooms/${safeRoom}/players/${safeUid}`);
+        set(playerRef, { ...state, lastSeen: Date.now() }).catch(() => {});
       } catch (_) {}
     }
   }
 
   onRemoteState(roomId, myUid, callback) {
     const unsubs = [];
+    const mySafeUid = this.#safeUid(myUid);
 
     let isPolling = false;
     const pollInterval = Math.round(CONFIG.NETWORK_SYNC_INTERVAL_MS || (1000 / 60));
     const pollTimer = setInterval(async () => {
-      if (isPolling) return;
+      if (!this.#httpRelayAvailable || isPolling) return;
       isPolling = true;
       try {
         const res = await fetch(`/api/room/${encodeURIComponent(roomId)}?uid=${encodeURIComponent(myUid)}`);
+        if (res.status === 404 || res.status === 405) {
+          this.#httpRelayAvailable = false;
+          clearInterval(pollTimer);
+          return;
+        }
         if (res.ok) {
           const json = await res.json();
           if (json.players) {
             for (const [remoteUid, pData] of Object.entries(json.players)) {
-              if (remoteUid !== myUid) {
+              if (remoteUid !== myUid && this.#safeUid(remoteUid) !== mySafeUid) {
                 callback(remoteUid, pData);
               }
             }
@@ -181,16 +212,18 @@ export class HybridRoomService extends RoomService {
     } catch (_) {}
 
     const ch = this.#getChannel(roomId);
-    const localHandler = (e) => {
-      const msg = e.data;
-      if (msg && msg.roomId === roomId && msg.uid !== myUid) {
-        if (msg.type === 'state' || msg.type === 'player:joined') {
-          callback(msg.uid, msg.data);
+    if (ch) {
+      const localHandler = (e) => {
+        const msg = e.data;
+        if (msg && msg.roomId === roomId && msg.uid !== myUid) {
+          if (msg.type === 'state' || msg.type === 'player:joined') {
+            callback(msg.uid, msg.data);
+          }
         }
-      }
-    };
-    ch.addEventListener('message', localHandler);
-    unsubs.push(() => ch.removeEventListener('message', localHandler));
+      };
+      ch.addEventListener('message', localHandler);
+      unsubs.push(() => ch.removeEventListener('message', localHandler));
+    }
 
     const storageHandler = (e) => {
       if (e.key && e.key.startsWith(`mermaid_sync_${roomId}_`) && e.newValue) {
@@ -207,16 +240,20 @@ export class HybridRoomService extends RoomService {
 
     if (this.#firebaseAvailable && this.#firebaseDb) {
       try {
-        const playersRef = ref(this.#firebaseDb, `rooms/${roomId}/players`);
+        const safeRoom = this.#safeRoomId(roomId);
+        const playersRef = ref(this.#firebaseDb, `rooms/${safeRoom}/players`);
         const fbUnsub = onValue(playersRef, (snapshot) => {
           if (!snapshot.exists()) return;
           const all = snapshot.val();
+          const now = Date.now();
           for (const [uid, pData] of Object.entries(all)) {
-            if (uid !== myUid) {
+            if (uid !== mySafeUid && (!pData.lastSeen || now - pData.lastSeen < 30000)) {
               callback(uid, pData);
             }
           }
-        }, () => {});
+        }, (err) => {
+          console.warn('[HybridRoomService/RTDB] onRemoteState error:', err?.code || err?.message);
+        });
         unsubs.push(() => fbUnsub());
       } catch (_) {}
     }
@@ -226,6 +263,7 @@ export class HybridRoomService extends RoomService {
 
   onFriendJoined(roomId, myUid, callback) {
     const unsubs = [];
+    const mySafeUid = this.#safeUid(myUid);
     let triggered = false;
     const onceCallback = (uid, data) => {
       if (triggered) return;
@@ -235,14 +273,18 @@ export class HybridRoomService extends RoomService {
     };
 
     const pollRelay = async () => {
-      if (triggered) return;
+      if (triggered || !this.#httpRelayAvailable) return;
       try {
         const res = await fetch(`/api/room/${encodeURIComponent(roomId)}?uid=${encodeURIComponent(myUid)}`);
+        if (res.status === 404 || res.status === 405) {
+          this.#httpRelayAvailable = false;
+          return;
+        }
         if (res.ok) {
           const json = await res.json();
           if (json.players) {
             for (const [remoteUid, pData] of Object.entries(json.players)) {
-              if (remoteUid !== myUid) {
+              if (remoteUid !== myUid && this.#safeUid(remoteUid) !== mySafeUid) {
                 onceCallback(remoteUid, pData);
                 break;
               }
@@ -269,14 +311,16 @@ export class HybridRoomService extends RoomService {
     } catch (_) {}
 
     const ch = this.#getChannel(roomId);
-    const localHandler = (e) => {
-      const msg = e.data;
-      if (msg && msg.roomId === roomId && msg.uid !== myUid) {
-        onceCallback(msg.uid, msg.data || msg);
-      }
-    };
-    ch.addEventListener('message', localHandler);
-    unsubs.push(() => ch.removeEventListener('message', localHandler));
+    if (ch) {
+      const localHandler = (e) => {
+        const msg = e.data;
+        if (msg && msg.roomId === roomId && msg.uid !== myUid) {
+          onceCallback(msg.uid, msg.data || msg);
+        }
+      };
+      ch.addEventListener('message', localHandler);
+      unsubs.push(() => ch.removeEventListener('message', localHandler));
+    }
 
     const storageHandler = (e) => {
       if (e.key && e.key.startsWith(`mermaid_sync_${roomId}_`) && e.newValue) {
@@ -293,16 +337,20 @@ export class HybridRoomService extends RoomService {
 
     if (this.#firebaseAvailable && this.#firebaseDb) {
       try {
-        const playersRef = ref(this.#firebaseDb, `rooms/${roomId}/players`);
+        const safeRoom = this.#safeRoomId(roomId);
+        const playersRef = ref(this.#firebaseDb, `rooms/${safeRoom}/players`);
         const fbUnsub = onValue(playersRef, (snapshot) => {
           if (!snapshot.exists()) return;
           const all = snapshot.val();
+          const now = Date.now();
           for (const [uid, pData] of Object.entries(all)) {
-            if (uid !== myUid) {
+            if (uid !== mySafeUid && (!pData.lastSeen || now - pData.lastSeen < 30000)) {
               onceCallback(uid, pData);
             }
           }
-        }, () => {});
+        }, (err) => {
+          console.warn('[HybridRoomService/RTDB] onFriendJoined error:', err?.code || err?.message);
+        });
         unsubs.push(() => fbUnsub());
       } catch (_) {}
     }
@@ -311,20 +359,24 @@ export class HybridRoomService extends RoomService {
   }
 
   async leaveRoom(roomId, uid) {
-    try {
-      fetch('/api/room/leave', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ roomId, uid })
-      }).catch(() => {});
-    } catch (_) {}
+    if (this.#httpRelayAvailable) {
+      try {
+        fetch('/api/room/leave', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ roomId, uid })
+        }).catch(() => {});
+      } catch (_) {}
+    }
 
     const ch = this.#getChannel(roomId);
-    ch.postMessage({ type: 'leave', roomId, uid });
+    ch?.postMessage({ type: 'leave', roomId, uid });
 
     if (this.#firebaseAvailable && this.#firebaseDb) {
       try {
-        const playerRef = ref(this.#firebaseDb, `rooms/${roomId}/players/${uid}`);
+        const safeRoom = this.#safeRoomId(roomId);
+        const safeUid = this.#safeUid(uid);
+        const playerRef = ref(this.#firebaseDb, `rooms/${safeRoom}/players/${safeUid}`);
         await remove(playerRef);
       } catch (_) {}
     }

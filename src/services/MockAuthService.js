@@ -53,6 +53,16 @@ export class MockAuthService extends AuthService {
     return publicUser;
   }
 
+  async loginWithGoogle() {
+    const publicUser = {
+      uid: 'mock-google-player',
+      email: 'google.player@example.com',
+      displayName: 'Google Mermaid',
+    };
+    this.#setCurrentUser(publicUser);
+    return publicUser;
+  }
+
   async logout() {
     this.#setCurrentUser(null);
   }

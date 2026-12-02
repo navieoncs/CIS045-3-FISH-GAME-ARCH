@@ -6,42 +6,60 @@
  *  - UI logic and parallax setup developed with AI assistance (Claude Sonnet / Gemini); reviewed and patched by student (see AI_USAGE.md).
  */
 export function initParallax() {
-
-  gsap.registerPlugin(ScrollTrigger);
-
   const triggerEl = document.querySelector('[data-parallax-layers]');
   if (!triggerEl) return () => {};
 
-  const tl = gsap.timeline({
-    scrollTrigger: {
-      trigger: triggerEl,
-      start: '0% 0%',
-      end: '100% 0%',
-      scrub: 1,
+  let lenis = null;
+
+  if (typeof gsap !== 'undefined' && typeof ScrollTrigger !== 'undefined') {
+    try {
+      gsap.registerPlugin(ScrollTrigger);
+
+      const tl = gsap.timeline({
+        scrollTrigger: {
+          trigger: triggerEl,
+          start: '0% 0%',
+          end: '100% 0%',
+          scrub: 1,
+        }
+      });
+
+      const layers = [
+        { layer: '1', yPercent: 60 },
+        { layer: '3', yPercent: 30 },
+      ];
+
+      layers.forEach((def, idx) => {
+        tl.to(
+          triggerEl.querySelectorAll(`[data-parallax-layer="${def.layer}"]`),
+          { yPercent: def.yPercent, ease: 'none' },
+          idx === 0 ? undefined : '<'
+        );
+      });
+    } catch (err) {
+      console.warn('[initParallax] GSAP setup failed:', err);
     }
-  });
+  }
 
-  const layers = [
-    { layer: '1', yPercent: 60 },
-    { layer: '3', yPercent: 30 },
-  ];
-
-  layers.forEach((def, idx) => {
-    tl.to(
-      triggerEl.querySelectorAll(`[data-parallax-layer="${def.layer}"]`),
-      { yPercent: def.yPercent, ease: 'none' },
-      idx === 0 ? undefined : '<'
-    );
-  });
-
-  const lenis = new Lenis({
-    duration: 1.2,
-    easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-    smoothWheel: true,
-  });
-  lenis.on('scroll', ScrollTrigger.update);
-  gsap.ticker.add((time) => { lenis.raf(time * 1000); });
-  gsap.ticker.lagSmoothing(0);
+  if (typeof Lenis !== 'undefined') {
+    try {
+      lenis = new Lenis({
+        duration: 1.2,
+        easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+        smoothWheel: true,
+      });
+      if (typeof ScrollTrigger !== 'undefined') {
+        lenis.on('scroll', ScrollTrigger.update);
+      }
+      if (typeof gsap !== 'undefined') {
+        gsap.ticker.add((time) => { lenis.raf(time * 1000); });
+        gsap.ticker.lagSmoothing(0);
+      }
+    } catch (err) {
+      console.warn('[initParallax] Lenis setup failed:', err);
+      lenis = null;
+    }
+  }
 
   const video = triggerEl.querySelector('video');
   if (video) {
@@ -52,15 +70,20 @@ export function initParallax() {
   if (cta) {
     cta.addEventListener('click', () => {
       const authSection = document.getElementById('auth-section');
-      if (authSection) {
+      if (!authSection) return;
+      if (lenis) {
         lenis.scrollTo(authSection, { duration: 1.4 });
+      } else {
+        authSection.scrollIntoView({ behavior: 'smooth' });
       }
     });
   }
 
   return () => {
-    ScrollTrigger.getAll().forEach(st => st.kill());
-    lenis.destroy();
+    if (typeof ScrollTrigger !== 'undefined') {
+      ScrollTrigger.getAll().forEach(st => st.kill());
+    }
+    lenis?.destroy();
   };
 }
 
@@ -140,6 +163,15 @@ export function initAuth(authService, playerStore) {
         </div>
         <button type="submit" class="btn-primary">Login</button>
         <div class="auth-divider">or</div>
+        <button type="button" class="btn-google" id="google-login-btn">
+          <svg class="btn-svg-icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#EA4335" d="M12 10.2v3.9h5.5c-.24 1.26-.96 2.33-2.04 3.04l3.3 2.56c1.92-1.77 3.04-4.38 3.04-7.48 0-.72-.06-1.41-.19-2.02H12z"/>
+            <path fill="#4285F4" d="M12 22c2.7 0 4.96-.9 6.62-2.43l-3.3-2.56c-.91.61-2.08.98-3.32.98-2.55 0-4.72-1.72-5.49-4.04H3.1v2.63A10 10 0 0 0 12 22z"/>
+            <path fill="#FBBC05" d="M6.51 13.95A5.99 5.99 0 0 1 6.2 12c0-.68.12-1.33.31-1.95V7.42H3.1A10 10 0 0 0 2 12c0 1.61.39 3.13 1.1 4.58l3.41-2.63z"/>
+            <path fill="#34A853" d="M12 6.01c1.47 0 2.79.51 3.83 1.5l2.87-2.87C16.95 3.02 14.7 2 12 2A10 10 0 0 0 3.1 7.42l3.41 2.63C7.28 7.73 9.45 6.01 12 6.01z"/>
+          </svg>
+          <span>Continue with Google</span>
+        </button>
         <button type="button" class="btn-guest" id="guest-btn">
           <svg class="btn-svg-icon" width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
             <polygon points="5 3 19 12 5 21 5 3"/>
@@ -365,6 +397,7 @@ export function initAuth(authService, playerStore) {
   const loginError    = authSection.querySelector('#login-error');
   const registerError = authSection.querySelector('#register-error');
   const tabBtns       = authSection.querySelectorAll('.tab-btn');
+  const googleBtn     = authSection.querySelector('#google-login-btn');
   const guestBtn      = authSection.querySelector('#guest-btn');
 
   const welcomeText   = authSection.querySelector('#welcome-text');
@@ -596,6 +629,30 @@ export function initAuth(authService, playerStore) {
       setError(registerError, err?.message ?? 'Registration failed. Try a different email.');
     }
   });
+
+  if (googleBtn) {
+    googleBtn.addEventListener('click', async () => {
+      setError(loginError, '');
+      if (!authService?.loginWithGoogle) {
+        setError(loginError, 'Google sign-in is not available.');
+        return;
+      }
+
+      googleBtn.disabled = true;
+      try {
+        const user = await authService.loginWithGoogle();
+        if (playerStore && user?.uid) {
+          const safeUid = String(user.uid).replace(/[.#$\[\]]/g, '_');
+          await playerStore.initProfile(safeUid, user.displayName, user.email || '').catch(() => {});
+        }
+        await showDashboard(user);
+      } catch (err) {
+        setError(loginError, err?.message ?? 'Google sign-in failed.');
+      } finally {
+        googleBtn.disabled = false;
+      }
+    });
+  }
 
   guestBtn.addEventListener('click', async () => {
     if (authService?.loginAnonymous) {

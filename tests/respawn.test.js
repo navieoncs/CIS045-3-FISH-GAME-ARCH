@@ -1,3 +1,9 @@
+/**
+ * @fileoverview Unit tests for RespawnController FSM, puzzle answer handling, and score persistence.
+ * @references
+ *  - Built-in Node.js test runner (node:test, node:assert/strict)
+ *  - Test cases drafted with AI assistance (Claude Sonnet / Gemini); reviewed and verified by student.
+ */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EventBus } from '../src/core/EventBus.js';

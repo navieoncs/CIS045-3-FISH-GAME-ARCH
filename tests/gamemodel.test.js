@@ -1,3 +1,9 @@
+/**
+ * @fileoverview Unit tests for GameModel UID scoring and remote/AI pearl isolation.
+ * @references
+ *  - Built-in Node.js test runner (node:test, node:assert/strict)
+ *  - Test cases added during student-directed bug-fix verification (Gemini-assisted).
+ */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EventBus } from '../src/core/EventBus.js';

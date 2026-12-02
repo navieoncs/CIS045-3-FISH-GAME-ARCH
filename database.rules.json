@@ -3,7 +3,7 @@
     "players": {
       "$uid": {
         ".read": "auth != null",
-        ".write": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && ($uid === auth.uid || $uid.beginsWith(auth.uid + '_'))",
         "highScore": {
           ".validate": "newData.isNumber() && newData.val() >= 0"
         }
@@ -17,11 +17,10 @@
         },
         "players": {
           "$uid": {
-            ".write": "auth != null && auth.uid === $uid"
+            ".write": "auth != null && ($uid === auth.uid || $uid.beginsWith(auth.uid + '_'))"
           }
         }
       }
     }
   }
 }
-

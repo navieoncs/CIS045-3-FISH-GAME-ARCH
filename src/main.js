@@ -169,6 +169,7 @@ document.addEventListener('room:created', (e) => {
     uid: hostUser.uid,
     name: hostUser.displayName,
     isHost: true,
+    skinIndex: 0,
   });
 
   let unsubFriend = null;
@@ -200,18 +201,41 @@ bus.on(Events.GAME_OVER, (payload) => {
 const urlParams = new URLSearchParams(window.location.search);
 const inviteRoom = urlParams.get('room');
 
+async function ensureAuthForInvite() {
+  if (authService?.currentUser) return;
+
+  if (authService?.onAuthChange) {
+    const existing = await new Promise((resolve) => {
+      let settled = false;
+      const timer = setTimeout(() => {
+        if (!settled) {
+          settled = true;
+          unsub?.();
+          resolve(null);
+        }
+      }, 600);
+      const unsub = authService.onAuthChange((user) => {
+        if (!settled) {
+          settled = true;
+          clearTimeout(timer);
+          unsub?.();
+          resolve(user);
+        }
+      });
+    });
+    if (existing) return;
+  }
+
+  if (authService?.loginAnonymous) {
+    await authService.loginAnonymous().catch(() => null);
+  }
+}
+
 if (inviteRoom) {
   console.log(`[main] Detected invite link for room: ${inviteRoom}`);
-
-  const guestUser = getOrCreatePlayer(authService);
-
-  setTimeout(() => {
-    launchGame(inviteRoom, false);
-
-    roomService.joinRoom(inviteRoom, {
-      uid: guestUser.uid,
-      name: guestUser.displayName,
-      isHost: false,
-    });
-  }, 150);
+  ensureAuthForInvite().finally(() => {
+    if (!gameController.isRunning) {
+      launchGame(inviteRoom, false);
+    }
+  });
 }

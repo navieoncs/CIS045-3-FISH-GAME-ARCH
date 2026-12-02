@@ -1,5 +1,5 @@
 /**
- * @fileoverview Firebase Authentication service (Email/Password + Anonymous sign-in + session observer).
+ * @fileoverview Firebase Authentication service (Email/Password + Google OAuth + Anonymous sign-in + session observer).
  * @references
  *  - Firebase JS SDK v10.12.2 Auth (https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js)
  *  - Generated with AI assistance (Claude Sonnet / Gemini); reviewed by student (see AI_USAGE.md).
@@ -9,6 +9,8 @@ import {
   getAuth,
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
+  GoogleAuthProvider,
+  signInWithPopup,
   signInAnonymously,
   signOut,
   updateProfile,
@@ -53,6 +55,18 @@ export class FirebaseAuthService extends AuthService {
     if (code === 'auth/invalid-email') {
       return 'Please enter a valid email address.';
     }
+    if (code === 'auth/popup-closed-by-user') {
+      return 'Google sign-in popup was closed before completing.';
+    }
+    if (code === 'auth/popup-blocked') {
+      return 'Sign-in popup was blocked by your browser. Please allow popups for this site.';
+    }
+    if (code === 'auth/unauthorized-domain') {
+      return 'This domain is not authorized in Firebase Console → Authentication → Settings → Authorized domains.';
+    }
+    if (code === 'auth/operation-not-allowed') {
+      return 'Google sign-in is not enabled in Firebase Console → Authentication → Sign-in method.';
+    }
     return err.message?.replace(/^Firebase:\s*/, '') || 'Authentication failed.';
   }
 
@@ -75,6 +89,20 @@ export class FirebaseAuthService extends AuthService {
   async login(email, password) {
     try {
       const cred = await signInWithEmailAndPassword(this.#auth, email, password);
+      return {
+        uid: cred.user.uid,
+        email: cred.user.email,
+        displayName: cred.user.displayName || cred.user.email?.split('@')[0] || 'Player',
+      };
+    } catch (err) {
+      throw new Error(this.#formatError(err));
+    }
+  }
+
+  async loginWithGoogle() {
+    try {
+      const provider = new GoogleAuthProvider();
+      const cred = await signInWithPopup(this.#auth, provider);
       return {
         uid: cred.user.uid,
         email: cred.user.email,

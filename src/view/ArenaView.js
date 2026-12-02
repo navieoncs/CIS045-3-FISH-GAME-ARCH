@@ -1093,11 +1093,14 @@ export class ArenaView {
       ? skin.png
       : ((skin?.jpg?.complete && skin.jpg.naturalWidth > 0) ? skin.jpg : null);
 
-    const spriteHeight = 185;
-    const spriteAspect = (sprite && sprite.complete && sprite.naturalWidth > 0)
-      ? (sprite.naturalWidth / sprite.naturalHeight)
-      : 0.67;
-    const spriteWidth = spriteHeight * spriteAspect;
+    const targetSize = 155;
+    let spriteWidth = targetSize * 0.72;
+    let spriteHeight = targetSize;
+    if (sprite && sprite.complete && sprite.naturalWidth > 0 && sprite.naturalHeight > 0) {
+      const fitScale = Math.min(targetSize / sprite.naturalWidth, targetSize / sprite.naturalHeight);
+      spriteWidth = sprite.naturalWidth * fitScale;
+      spriteHeight = sprite.naturalHeight * fitScale;
+    }
 
     ctx.save();
     ctx.translate(0, swimBob);

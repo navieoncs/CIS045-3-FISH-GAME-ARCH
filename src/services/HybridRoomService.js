@@ -33,7 +33,7 @@ export class HybridRoomService extends RoomService {
   }
 
   #safeRoomId(roomId) {
-    return String(roomId || 'default').replace(/[.#$\[\]\/]/g, '_');
+    return String(roomId || 'default').trim().replace(/[.#$\[\]\/]/g, '_');
   }
 
   async #flushHttpPublish() {
@@ -215,8 +215,9 @@ export class HybridRoomService extends RoomService {
           const json = await res.json();
           if (json.players) {
             for (const [remoteUid, pData] of Object.entries(json.players)) {
-              if (remoteUid !== myUid && this.#safeUid(remoteUid) !== mySafeUid) {
-                callback(remoteUid, pData);
+              const safeRemote = this.#safeUid(remoteUid);
+              if (safeRemote !== mySafeUid) {
+                callback(safeRemote, pData);
               }
             }
           }
@@ -244,11 +245,12 @@ export class HybridRoomService extends RoomService {
     if (ch) {
       const localHandler = (e) => {
         const msg = e.data;
-        if (msg && msg.roomId === roomId && msg.uid !== myUid) {
+        if (msg && msg.roomId === roomId && this.#safeUid(msg.uid) !== mySafeUid) {
+          const safeRemote = this.#safeUid(msg.uid);
           if (msg.type === 'state' || msg.type === 'player:joined') {
-            callback(msg.uid, msg.data);
+            callback(safeRemote, msg.data);
           } else if (msg.type === 'leave') {
-            callback(msg.uid, { _removed: true });
+            callback(safeRemote, { _removed: true });
           }
         }
       };

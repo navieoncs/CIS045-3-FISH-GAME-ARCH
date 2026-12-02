@@ -87,7 +87,14 @@ export class GameController {
 
     if (this.currentRoomId && this.roomService) {
       this.roomUnsubscribe = this.roomService.onRemoteState(this.currentRoomId, this.gameModel.user?.uid || 'guest', (remoteUid, remoteData) => {
+        const isNewRemote = remoteData && !remoteData._removed && !this.arena.remotePlayers.has(remoteUid);
         this.arena.syncRemotePlayer(remoteUid, remoteData);
+        if (isNewRemote) {
+          this.hudView?.addNotification(
+            `${remoteData.name || 'Player'} joined! (${this.arena.remotePlayers.size + 1} in arena)`,
+            '#00e676'
+          );
+        }
       });
     }
 

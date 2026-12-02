@@ -1,7 +1,8 @@
 /**
  * @fileoverview Respawn Fish API puzzle modal with 10-second countdown bar and answer form.
  * @references
- *  - Generated with AI assistance (Claude Sonnet / Gemini); reviewed by student (see AI_USAGE.md).
+ *  - AI Assistance (Claude Sonnet / Gemini): Modal DOM markup, loading spinner, countdown bar, and answer submission events.
+ *  - By Me: Reviewed puzzle UI flow and tested live/fallback Fish API image rendering.
  */
 import { Events } from '../core/Events.js';
 

@@ -1,12 +1,12 @@
 # Code Provenance, External Software & AI Usage Log (CIS045-3 Assignment 1)
 
-In accordance with the CIS045-3 assignment brief, this document (together with `@references` comments at the top of every source file) clearly identifies what was created/customized by the student, what comes from external third-party software/APIs, and where generative AI was used to assist with code.
+In accordance with the CIS045-3 assignment brief, this document (together with `@references` comments at the top of every source file) clearly identifies what was created/customized by me, what comes from external third-party software/APIs, and where generative AI was used to assist with code.
 
-## 1. Student Design, Configuration & Modifications
+## 1. Design, Configuration & Modifications (By Me)
 - **Game Concept & Visual Assets:** Original game concept (*Angry Mermaids*), hero video (`Home Screen.mp4`), arena background (`INGAMEBACKGROUND.jpeg`), and mermaid sprite sheets (`mermaid-1..7.png`, `Mermaids (1..7).jpg`).
 - **Cloud & API Configuration (`src/config.js`):** Configured Firebase project (`anrgymermaids` — Auth, Firestore, Realtime Database), `USE_MOCKS: false`, and live Marc Conrad Fish Game API integration.
 - **Tuning, Integration & Fixes:** Tuned combat/movement parameters (`Mermaid.js`, `config.js`), tested and directed fixes for UID-based scoring (`Arena.js`, `GameModel.js`), duplicate save prevention (`main.js`), XSS-safe leaderboard DOM rendering (`loading.js`), and Firestore security rules (`firestore.rules`).
-- **Architecture Review & Video Presentation:** Reviewed all modules, verified all 34 unit tests (`tests/*.test.js`), and produced the original video walkthrough in the student's own voice.
+- **Architecture Review & Video Presentation:** Reviewed all modules, verified all 34 unit tests (`tests/*.test.js`), and produced the original video walkthrough in my own voice.
 
 ## 2. External Third-Party Software & Web Services Used
 - **Marc Conrad Fish Game API:** `https://marcconrad.com/uob/fish/api.php` (docs: `https://marcconrad.com/uob/fish/doc.php`) — consumed via `src/services/HttpFishService.js` and proxied via `dev_server.py`.
@@ -16,7 +16,7 @@ In accordance with the CIS045-3 assignment brief, this document (together with `
 
 ## 3. AI-Assisted Code Log (Per File)
 
-| File | What was generated | Source | What student changed |
+| File | What was generated | Source | What I changed |
 |---|---|---|---|
 | `src/config.js` | Tunable game parameters and Firebase credentials | Claude Sonnet / Gemini | Configured with user Firebase project credentials |
 | `src/core/EventBus.js` | Observer pattern implementation | Claude Sonnet | Reviewed |

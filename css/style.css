@@ -1,8 +1,8 @@
 /**
  * Stylesheet for Mermaid Arena (parallax landing hero, auth card, dashboard, HUD, puzzle modal).
  * Attribution:
- *  - Base CSS rules drafted with AI assistance (Claude Sonnet / Gemini);
- *    visual palette, layout adjustments, and asset styling customized and reviewed by student (see AI_USAGE.md).
+ *  - AI Assistance (Claude Sonnet / Gemini): Base responsive CSS layout, modal/HUD rules, and animations.
+ *  - By Me: Customized underwater color palette, Google Sign-In button styling, and pointer-event fixes.
  */
 *, *::before, *::after {
   box-sizing: border-box;

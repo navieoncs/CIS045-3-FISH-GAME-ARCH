@@ -1,8 +1,9 @@
 /**
  * @fileoverview Firebase Authentication service (Email/Password + Google OAuth + Anonymous sign-in + session observer).
  * @references
- *  - Firebase JS SDK v10.12.2 Auth (https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js)
- *  - Generated with AI assistance (Claude Sonnet / Gemini); reviewed by student (see AI_USAGE.md).
+ *  - External Software: Firebase JS SDK v10.12.2 Auth (https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js).
+ *  - AI Assistance (Claude Sonnet / Gemini): Modular Firebase Auth wrapper, GoogleAuthProvider popup login, and error formatting.
+ *  - By Me: Configured Firebase Auth providers in Firebase Console and tested Email, Google, and Guest sign-in.
  */
 import { initializeApp, getApps, getApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {

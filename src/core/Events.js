@@ -1,7 +1,8 @@
 /**
  * @fileoverview Centralized registry of frozen event name constants used across Model, View, and Controller layers.
  * @references
- *  - Generated with AI assistance (Claude Sonnet); reviewed by student (see AI_USAGE.md).
+ *  - AI Assistance (Claude Sonnet): Initial frozen event-name constant map.
+ *  - By Me: Reviewed and maintained event contract across combat, respawn, and UI modules.
  */
 export const Events = Object.freeze({
   INPUT_MOVE:            'input:move',

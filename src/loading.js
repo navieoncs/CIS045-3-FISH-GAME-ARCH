@@ -1,9 +1,9 @@
 /**
  * @fileoverview Parallax landing screen, authentication UI, player dashboard, leaderboard, and multiplayer room modal.
  * @references
- *  - GSAP & ScrollTrigger 3.12.5 (https://gsap.com/)
- *  - Lenis Smooth Scroll 1.0.42 (https://lenis.darkroom.engineering/)
- *  - UI logic and parallax setup developed with AI assistance (Claude Sonnet / Gemini); reviewed and patched by student (see AI_USAGE.md).
+ *  - External Software: GSAP & ScrollTrigger 3.12.5 (https://gsap.com/); Lenis Smooth Scroll 1.0.42 (https://lenis.darkroom.engineering/).
+ *  - AI Assistance (Claude Sonnet / Gemini): Parallax timeline setup, auth/dashboard HTML templates, and leaderboard/room modal logic.
+ *  - By Me: Customized UI flow (Google login button, Click to Enter fallback, XSS-safe leaderboard DOM rendering) and tested all auth states.
  */
 export function initParallax() {
   const triggerEl = document.querySelector('[data-parallax-layers]');

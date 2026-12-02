@@ -1,7 +1,8 @@
 /**
  * @fileoverview Offline SVG fish-counting puzzle generator used as a resilience fallback for HttpFishService.
  * @references
- *  - Generated with AI assistance (Claude Sonnet); reviewed by student (see AI_USAGE.md).
+ *  - AI Assistance (Claude Sonnet): Procedural SVG fish puzzle generator for offline fallback and unit tests.
+ *  - By Me: Reviewed fallback puzzle generation and verified via tests/respawn.test.js.
  */
 import { FishService } from './FishService.js';
 

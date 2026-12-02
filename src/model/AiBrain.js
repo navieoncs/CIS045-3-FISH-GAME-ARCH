@@ -1,7 +1,8 @@
 /**
  * @fileoverview Autonomous AI controller implementing Wander, Chase, Flee, and Attack states.
  * @references
- *  - Generated with AI assistance (Claude Sonnet / Gemini); reviewed by student (see AI_USAGE.md).
+ *  - AI Assistance (Claude Sonnet / Gemini): FSM AI steering and target-selection logic.
+ *  - By Me: Reviewed AI aggression/flee thresholds and tested in solo arena gameplay.
  */
 import { CONFIG } from '../config.js';
 

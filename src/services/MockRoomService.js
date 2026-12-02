@@ -1,7 +1,8 @@
 /**
  * @fileoverview BroadcastChannel local multi-tab room sync mock implementing RoomService.
  * @references
- *  - Generated with AI assistance (Claude Sonnet); reviewed by student (see AI_USAGE.md).
+ *  - AI Assistance (Claude Sonnet / Gemini): BroadcastChannel room mock for offline multi-tab testing.
+ *  - By Me: Reviewed local multi-tab sync behavior.
  */
 import { RoomService } from './RoomService.js';
 

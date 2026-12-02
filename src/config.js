@@ -1,9 +1,9 @@
 /**
  * @fileoverview Central configuration constants and service credentials.
  * @references
- *  - Fish Game API: https://marcconrad.com/uob/fish/api.php
- *  - Firebase Project Configuration (Firebase Console)
- *  - Structure generated with AI assistance (Claude Sonnet / Gemini); configured with student Firebase credentials (see AI_USAGE.md).
+ *  - External APIs: Marc Conrad Fish Game API (https://marcconrad.com/uob/fish/api.php); Firebase Project Config (Firebase Console).
+ *  - AI Assistance (Claude Sonnet / Gemini): Initial frozen CONFIG schema and decoupling/interpolation tuning constants.
+ *  - By Me: Configured Firebase project credentials (anrgymermaids, asia-southeast1 RTDB), USE_MOCKS=false, and gameplay tunables.
  */
 export const CONFIG = Object.freeze({
   USE_MOCKS: false,

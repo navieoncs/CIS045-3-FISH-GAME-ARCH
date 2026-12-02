@@ -1,7 +1,8 @@
 /**
  * @fileoverview HTML5 Canvas renderer for the 1080p arena, character sprites, knife slash arcs, and swimming fish.
  * @references
- *  - Generated with AI assistance (Claude Sonnet / Gemini); reviewed and tested by student (see AI_USAGE.md).
+ *  - AI Assistance (Claude Sonnet / Gemini): Canvas 2D rendering pipeline, offscreen stamp/background caching, and viewport culling.
+ *  - By Me: Supplied original visual assets (INGAMEBACKGROUND.jpeg, mermaid-1..7.png, Mermaids 1..7.jpg), uniform character sizing, and local player glow aura.
  */
 import { Events } from '../core/Events.js';
 import { CONFIG } from '../config.js';

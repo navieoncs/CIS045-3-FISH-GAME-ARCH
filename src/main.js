@@ -1,7 +1,8 @@
 /**
  * @fileoverview Application Composition Root — wires EventBus, MVC components, and external services via Dependency Injection.
  * @references
- *  - Architecture scaffolded with AI assistance (Claude Sonnet / Gemini); reviewed and integrated by student (see AI_USAGE.md).
+ *  - AI Assistance (Claude Sonnet / Gemini): Composition root wiring, invite-link auth helper (ensureAuthForInvite), and room event listeners.
+ *  - By Me: Integrated Firebase/Fish API services, directed duplicate saveScore fix on Game Over, and reviewed all dependency wiring.
  */
 import { CONFIG } from './config.js';
 import { EventBus } from './core/EventBus.js';

@@ -1,7 +1,8 @@
 /**
  * @fileoverview Heads-up display (health, power, score, kill-feed notifications) driven by EventBus events.
  * @references
- *  - Generated with AI assistance (Claude Sonnet / Gemini); reviewed by student (see AI_USAGE.md).
+ *  - AI Assistance (Claude Sonnet / Gemini): Event-driven HUD DOM updates and throttled boost cooldown display.
+ *  - By Me: Reviewed HUD metrics and UID-aware kill/damage event matching.
  */
 import { Events } from '../core/Events.js';
 

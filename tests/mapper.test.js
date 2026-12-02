@@ -3,7 +3,7 @@
  * @references
  *  - Built-in Node.js test runner (node:test, node:assert/strict)
  *  - Marc Conrad Fish Game API response format (https://marcconrad.com/uob/fish/doc.php)
- *  - Test cases drafted with AI assistance (Claude Sonnet); reviewed and verified by student.
+ *  - Test cases drafted with AI assistance (Claude Sonnet); reviewed and verified by me.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

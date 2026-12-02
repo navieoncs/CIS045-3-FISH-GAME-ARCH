@@ -1,7 +1,8 @@
 /**
  * @fileoverview 2D Arena simulation model (bounds, knife arc collision, fish particles, AI & remote player sync).
  * @references
- *  - Generated with AI assistance (Claude Sonnet / Gemini); reviewed and updated by student (see AI_USAGE.md).
+ *  - AI Assistance (Claude Sonnet / Gemini): Arena physics, snapshot interpolation buffer, and combat/pearl resolution.
+ *  - By Me: Directed multi-player spread spawns, distinct skins, killerIsPlayer/eaterIsPlayer event flags, and verified via tests/arena.test.js.
  */
 import { CONFIG } from '../config.js';
 import { Events } from '../core/Events.js';

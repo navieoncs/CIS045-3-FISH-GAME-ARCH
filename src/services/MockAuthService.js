@@ -1,7 +1,8 @@
 /**
  * @fileoverview Offline localStorage mock authentication service implementing AuthService.
  * @references
- *  - Generated with AI assistance (Claude Sonnet); reviewed by student (see AI_USAGE.md).
+ *  - AI Assistance (Claude Sonnet): localStorage-backed mock auth for offline development.
+ *  - By Me: Added mock Google login support and reviewed offline fallback behavior.
  */
 import { AuthService } from './AuthService.js';
 

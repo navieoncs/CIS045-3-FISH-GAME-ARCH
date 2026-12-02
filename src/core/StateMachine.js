@@ -1,7 +1,8 @@
 /**
  * @fileoverview Reusable Finite State Machine supporting guards, onEnter/onExit hooks, and timed transitions.
  * @references
- *  - Generated with AI assistance (Claude Sonnet); reviewed by student (see AI_USAGE.md).
+ *  - AI Assistance (Claude Sonnet): FSM class implementation with clock injection for deterministic testing.
+ *  - By Me: Reviewed state transition logic and verified via tests/statemachine.test.js.
  */
 export class StateMachine {
   #states;

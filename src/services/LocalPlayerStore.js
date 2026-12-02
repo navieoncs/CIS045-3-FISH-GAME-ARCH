@@ -1,7 +1,8 @@
 /**
  * @fileoverview Local REST + localStorage player store implementing PlayerStore for offline/mock mode.
  * @references
- *  - Generated with AI assistance (Claude Sonnet); reviewed by student (see AI_USAGE.md).
+ *  - AI Assistance (Claude Sonnet): Local persistence implementation for offline mode.
+ *  - By Me: Reviewed localStorage and /api/players fallback behavior.
  */
 import { PlayerStore } from './PlayerStore.js';
 

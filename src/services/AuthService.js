@@ -1,7 +1,8 @@
 /**
  * @fileoverview Abstract authentication service interface for virtual identity management.
  * @references
- *  - Generated with AI assistance (Claude Sonnet); reviewed by student (see AI_USAGE.md).
+ *  - AI Assistance (Claude Sonnet): Abstract interface contract (register, login, loginWithGoogle, logout, onAuthChange).
+ *  - By Me: Reviewed auth contract across Firebase and Mock implementations.
  */
 export class AuthService {
   async register(email, password, displayName) { throw new Error('not implemented'); }

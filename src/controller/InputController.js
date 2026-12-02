@@ -1,7 +1,8 @@
 /**
- * @fileoverview Captures keyboard and mouse/pointer DOM events and emits normalized game input events.
+ * @fileoverview Captures keyboard and mouse/pointer DOM events and computes normalized player movement/aiming.
  * @references
- *  - Generated with AI assistance (Claude Sonnet / Gemini); reviewed by student (see AI_USAGE.md).
+ *  - AI Assistance (Claude Sonnet / Gemini): DOM event listeners, dead-zone ramp math, and cached bounding-rect optimization.
+ *  - By Me: Tuned mouse/dash controls and verified layout-reflow-free input handling.
  */
 import { Events } from '../core/Events.js';
 

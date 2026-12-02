@@ -1,8 +1,9 @@
 /**
  * @fileoverview HTTP/JSON client and response mapper for the external Marc Conrad Fish Game API.
  * @references
- *  - Marc Conrad Fish Game API: https://marcconrad.com/uob/fish/api.php (docs: https://marcconrad.com/uob/fish/doc.php)
- *  - Generated with AI assistance (Claude Sonnet / Gemini); reviewed and tested by student (see AI_USAGE.md).
+ *  - External API: Marc Conrad Fish Game API (https://marcconrad.com/uob/fish/api.php, docs: https://marcconrad.com/uob/fish/doc.php).
+ *  - AI Assistance (Claude Sonnet / Gemini): fetch client with AbortController timeout, retry, proxy fallback, and mapApiResponseToPuzzle adapter.
+ *  - By Me: Tested live API integration via local/Netlify CORS proxies and verified schema mapping in tests/mapper.test.js.
  */
 import { FishService } from './FishService.js';
 import { MockFishService } from './MockFishService.js';

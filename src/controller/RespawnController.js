@@ -1,8 +1,9 @@
 /**
  * @fileoverview Event-driven Finite State Machine managing defeat, Fish API puzzle countdown, respawn, and game-over persistence.
  * @references
- *  - Marc Conrad Fish Game API integration pattern (https://marcconrad.com/uob/fish/doc.php)
- *  - Generated with AI assistance (Claude Sonnet / Gemini); reviewed by student (see AI_USAGE.md).
+ *  - External API: Marc Conrad Fish Game API specification (https://marcconrad.com/uob/fish/doc.php).
+ *  - AI Assistance (Claude Sonnet / Gemini): FSM respawn transitions, 10s countdown timer, and score-save orchestration.
+ *  - By Me: Integrated Fish API respawn mechanic and verified state transitions in tests/respawn.test.js.
  */
 import { Events } from '../core/Events.js';
 import { StateMachine } from '../core/StateMachine.js';

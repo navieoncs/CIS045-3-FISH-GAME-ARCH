@@ -1,7 +1,8 @@
 /**
  * @fileoverview Abstract multiplayer room synchronization interface.
  * @references
- *  - Generated with AI assistance (Claude Sonnet / Gemini); reviewed by student (see AI_USAGE.md).
+ *  - AI Assistance (Claude Sonnet / Gemini): Abstract room contract (createRoom, joinRoom, publishState, onRemoteState, leaveRoom).
+ *  - By Me: Reviewed interface for multi-player room lifecycle.
  */
 export class RoomService {
   async createRoom(roomId, hostData) { throw new Error('not implemented'); }

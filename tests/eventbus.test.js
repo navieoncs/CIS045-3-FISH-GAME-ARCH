@@ -2,7 +2,7 @@
  * @fileoverview Unit tests for EventBus publish/subscribe behavior.
  * @references
  *  - Built-in Node.js test runner (node:test, node:assert/strict)
- *  - Test cases drafted with AI assistance (Claude Sonnet); reviewed and verified by student.
+ *  - Test cases drafted with AI assistance (Claude Sonnet); reviewed and verified by me.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

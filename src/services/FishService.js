@@ -1,8 +1,9 @@
 /**
  * @fileoverview Abstract Fish puzzle service interface decoupling respawn logic from transport/API details.
  * @references
- *  - Marc Conrad Fish Game API specification: https://marcconrad.com/uob/fish/doc.php
- *  - Generated with AI assistance (Claude Sonnet); reviewed by student (see AI_USAGE.md).
+ *  - External API: Marc Conrad Fish Game API specification (https://marcconrad.com/uob/fish/doc.php).
+ *  - AI Assistance (Claude Sonnet): Abstract service interface (getPuzzle, checkAnswer).
+ *  - By Me: Reviewed service abstraction for live HTTP and offline mock modes.
  */
 export class FishService {
 

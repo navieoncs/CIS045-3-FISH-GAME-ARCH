@@ -1,7 +1,8 @@
 /**
  * @fileoverview Session state model tracking player score, kills, active user identity, and game phase.
  * @references
- *  - Generated with AI assistance (Claude Sonnet / Gemini); reviewed and patched by student (see AI_USAGE.md).
+ *  - AI Assistance (Claude Sonnet / Gemini): Event-driven score/kill/phase tracking class.
+ *  - By Me: Fixed authenticated UID kill/score attribution and remote-player pearl isolation; verified via tests/gamemodel.test.js.
  */
 import { Events } from '../core/Events.js';
 

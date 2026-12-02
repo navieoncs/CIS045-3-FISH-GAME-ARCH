@@ -1,8 +1,9 @@
 /**
  * @fileoverview Cloud Firestore player profile and leaderboard persistence with local REST/localStorage fallbacks.
  * @references
- *  - Firebase JS SDK v10.12.2 Firestore (https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js)
- *  - Generated with AI assistance (Claude Sonnet / Gemini); reviewed by student (see AI_USAGE.md).
+ *  - External Software: Firebase JS SDK v10.12.2 Firestore (https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js).
+ *  - AI Assistance (Claude Sonnet / Gemini): Firestore CRUD queries, topScores ordering, and local fallback chain.
+ *  - By Me: Configured Firestore collection ('players') and security rules (firestore.rules), and tested score persistence.
  */
 import { initializeApp, getApps, getApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {

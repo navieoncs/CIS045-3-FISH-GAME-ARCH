@@ -1,8 +1,9 @@
 /**
  * @fileoverview Multi-transport room synchronization (HTTP relay, BroadcastChannel, localStorage, Firebase RTDB).
  * @references
- *  - Firebase JS SDK v10.12.2 Realtime Database (https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js)
- *  - Generated with AI assistance (Claude Sonnet / Gemini); reviewed and tested by student (see AI_USAGE.md).
+ *  - External Software: Firebase JS SDK v10.12.2 Realtime Database (https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js).
+ *  - AI Assistance (Claude Sonnet / Gemini): Multi-transport relay, single-flight Firebase publish queue, and periodic RTDB snapshot resync.
+ *  - By Me: Configured asia-southeast1 RTDB instance, database.rules.json, and tested multi-player invite-link synchronization.
  */
 import { RoomService } from './RoomService.js';
 import { CONFIG } from '../config.js';

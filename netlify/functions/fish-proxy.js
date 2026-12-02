@@ -1,8 +1,9 @@
 /**
  * @fileoverview Netlify serverless CORS proxy for the external Marc Conrad Fish Game API.
  * @references
- *  - Marc Conrad Fish Game API: https://marcconrad.com/uob/fish/api.php
- *  - Generated with AI assistance (Gemini); reviewed by student (see AI_USAGE.md).
+ *  - External API: Marc Conrad Fish Game API (https://marcconrad.com/uob/fish/api.php).
+ *  - AI Assistance (Gemini): Serverless handler with 4s AbortController timeout and offline fallback response.
+ *  - By Me: Configured Netlify deployment redirect (/api/fish -> /.netlify/functions/fish-proxy) and syntax-checked.
  */
 const FISH_API_URL = 'https://marcconrad.com/uob/fish/api.php';
 

@@ -7,6 +7,12 @@ import { Events } from '../core/Events.js';
 import { CONFIG } from '../config.js';
 
 export class ArenaView {
+  // Offscreen stamp caches: expensive gradients/glows/shadows painted once per
+  // size onto offscreen canvases and stamped every frame.
+  #stampCache = new Map();
+  // Per-mermaid wake emission distance accumulators.
+  #wakeAccums = new Map();
+
   constructor(canvas, arena, eventBus) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
@@ -55,9 +61,16 @@ export class ArenaView {
 
     this.popRipples = [];
 
+    // Offscreen render caches: expensive gradients/glows/shadows are painted
+    // once per size onto offscreen canvases and stamped every frame instead of
+    // being re-vectorized per bubble/glow per frame.
+    // Viewport culling margin (arena-space px) around the visible window.
+    this.cullMargin = CONFIG.VIEW_CULL_MARGIN_PX || 140;
+
     this.#initResize();
     this.#bindEvents();
-    this.#startRenderLoop();
+    // NOTE: the render loop is driven by GameController (single rAF source).
+    // Do not start a second, independent loop here.
   }
 
   #initResize() {
@@ -95,18 +108,43 @@ export class ArenaView {
     });
   }
 
-  #startRenderLoop() {
-    let lastT = performance.now();
-    const render = (now) => {
-      const dt = Math.min((now - lastT) / 1000, 0.1);
-      lastT = now;
-      this.render(dt);
-      requestAnimationFrame(render);
-    };
-    requestAnimationFrame(render);
+  #getStamp(key, size, draw) {
+    let canvas = this.#stampCache.get(key);
+    if (!canvas) {
+      canvas = this.#createOffscreen(size, size);
+      const c = canvas.getContext('2d');
+      draw(c, size / 2, size / 2);
+      this.#stampCache.set(key, canvas);
+    }
+    return canvas;
   }
 
-  render(dt = 0.016) {
+  #createOffscreen(width, height) {
+    if (typeof OffscreenCanvas !== 'undefined') {
+      try {
+        return new OffscreenCanvas(width, height);
+      } catch (_) {
+        // Fall through to a hidden in-DOM canvas.
+      }
+    }
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    return canvas;
+  }
+
+  /** True if an arena-space circle (x, y, r) may be inside the viewport. */
+  #isVisible(x, y, r) {
+    const margin = this.cullMargin + Math.max(0, r);
+    return (
+      x + r > this.viewLeft - margin &&
+      x - r < this.viewRight + margin &&
+      y + r > this.viewTop - margin &&
+      y - r < this.viewBottom + margin
+    );
+  }
+
+  render(dt = 0.016, alpha = 0, logicDt = dt) {
     const { ctx, canvas } = this;
     const width = canvas.width;
     const height = canvas.height;
@@ -133,6 +171,13 @@ export class ArenaView {
     this.offsetX = offsetX;
     this.offsetY = offsetY;
 
+    // Viewport in arena space (for culling off-screen entities).
+    const invScale = 1 / scale;
+    this.viewLeft = -offsetX * invScale;
+    this.viewTop = -offsetY * invScale;
+    this.viewRight = this.viewLeft + width * invScale;
+    this.viewBottom = this.viewTop + height * invScale;
+
     ctx.save();
     ctx.translate(offsetX, offsetY);
     ctx.scale(scale, scale);
@@ -156,11 +201,18 @@ export class ArenaView {
 
     const all = this.arena.getAllMermaids();
     for (const mermaid of all) {
-      if (mermaid.isAlive) {
-        this.drawMermaid(ctx, mermaid);
+      if (!mermaid.isAlive) continue;
+      const mRadius = mermaid.radius || 38;
+      if (!this.#isVisible(mermaid.x, mermaid.y, mRadius)) continue;
 
-        this.emitMermaidWake(mermaid, dt);
-      }
+      // Sub-tick interpolation between fixed logic ticks for smooth render on
+      // high-refresh displays (frame-rate independent).
+      const renderX = mermaid.x + mermaid.vx * alpha * logicDt;
+      const renderY = mermaid.y + mermaid.vy * alpha * logicDt;
+
+      this.drawMermaid(ctx, mermaid, renderX, renderY);
+
+      this.emitMermaidWake(mermaid, renderX, renderY, dt);
     }
 
     this.drawAmbientBubbles(ctx, aWidth, aHeight, dt, time, 'front');
@@ -174,33 +226,40 @@ export class ArenaView {
 
   drawSingleBubble(ctx, x, y, r, opacity = 1) {
     if (r <= 0) return;
+    const pad = 4;
+    const stampSize = Math.max(8, Math.ceil(r) * 2 + pad * 2);
+    const stampKey = `bubble-${Math.max(2, Math.round(r))}`;
+    const stamp = this.#getStamp(stampKey, stampSize, (c, cx, cy) => {
+      const rr = Math.max(0.5, r);
+      const bodyGrad = c.createRadialGradient(cx - rr * 0.35, cy - rr * 0.35, rr * 0.05, cx, cy, rr);
+      bodyGrad.addColorStop(0, 'rgba(255, 255, 255, 0.14)');
+      bodyGrad.addColorStop(0.5, 'rgba(180, 240, 255, 0.02)');
+      bodyGrad.addColorStop(0.85, 'rgba(0, 220, 255, 0.12)');
+      bodyGrad.addColorStop(1, 'rgba(180, 245, 255, 0.32)');
+      c.fillStyle = bodyGrad;
+      c.beginPath();
+      c.arc(cx, cy, rr, 0, Math.PI * 2);
+      c.fill();
+
+      c.strokeStyle = 'rgba(190, 245, 255, 0.55)';
+      c.lineWidth = Math.max(0.65, rr * 0.065);
+      c.stroke();
+
+      c.fillStyle = 'rgba(255, 255, 255, 0.82)';
+      c.beginPath();
+      c.ellipse(cx - rr * 0.36, cy - rr * 0.36, Math.max(1, rr * 0.28), Math.max(0.6, rr * 0.15), -Math.PI / 4, 0, Math.PI * 2);
+      c.fill();
+
+      c.fillStyle = 'rgba(255, 255, 255, 0.25)';
+      c.beginPath();
+      c.arc(cx + rr * 0.35, cy + rr * 0.35, Math.max(0.6, rr * 0.12), 0, Math.PI * 2);
+      c.fill();
+    });
+
+    // Opacity is applied at stamp time so each distinct radius is vectorized once.
     ctx.save();
     ctx.globalAlpha = Math.max(0, Math.min(1, opacity));
-
-    const bodyGrad = ctx.createRadialGradient(x - r * 0.35, y - r * 0.35, r * 0.05, x, y, r);
-    bodyGrad.addColorStop(0, 'rgba(255, 255, 255, 0.14)');
-    bodyGrad.addColorStop(0.5, 'rgba(180, 240, 255, 0.02)');
-    bodyGrad.addColorStop(0.85, 'rgba(0, 220, 255, 0.12)');
-    bodyGrad.addColorStop(1, 'rgba(180, 245, 255, 0.32)');
-    ctx.fillStyle = bodyGrad;
-    ctx.beginPath();
-    ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.strokeStyle = 'rgba(190, 245, 255, 0.55)';
-    ctx.lineWidth = Math.max(0.65, r * 0.065);
-    ctx.stroke();
-
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.82)';
-    ctx.beginPath();
-    ctx.ellipse(x - r * 0.36, y - r * 0.36, Math.max(1, r * 0.28), Math.max(0.6, r * 0.15), -Math.PI / 4, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
-    ctx.beginPath();
-    ctx.arc(x + r * 0.35, y + r * 0.35, Math.max(0.6, r * 0.12), 0, Math.PI * 2);
-    ctx.fill();
-
+    ctx.drawImage(stamp, x - r - pad, y - r - pad, stampSize, stampSize);
     ctx.restore();
   }
 
@@ -226,36 +285,51 @@ export class ArenaView {
         b.baseX = 40 + Math.random() * (aWidth - 80);
       }
 
+      // Physics keeps running for every bubble, but off-screen bubbles are not drawn.
+      if (!this.#isVisible(b.x, b.y, b.r)) continue;
+
       this.drawSingleBubble(ctx, b.x, b.y, b.r, b.opacity);
     }
   }
 
-  emitMermaidWake(m, dt) {
+  emitMermaidWake(m, renderX, renderY, dt) {
     const spd = Math.hypot(m.vx, m.vy);
     const isDashing = Boolean(m.isDashing);
 
-    if (spd > 15 || m.isAttacking || isDashing) {
-      const bubbleCount = isDashing ? 5 : (m.isAttacking ? 3 : 1);
-      const tailDist = m.radius * 1.1;
-
-      for (let i = 0; i < bubbleCount; i++) {
-
-        const bx = m.x - Math.cos(m.facing) * tailDist + (Math.random() - 0.5) * (isDashing ? 24 : 14);
-        const by = m.y - Math.sin(m.facing) * tailDist + (Math.random() - 0.5) * (isDashing ? 24 : 14);
-        const wakeSpeed = (isDashing ? 60 : 25) + Math.random() * 35;
-
-        this.wakeBubbles.push({
-          x: bx,
-          y: by,
-          vx: (Math.random() - 0.5) * (isDashing ? 40 : 20) - Math.cos(m.facing) * (isDashing ? 35 : 15),
-          vy: -wakeSpeed,
-          r: (isDashing ? 3.5 : 2.2) + Math.random() * (isDashing ? 5.5 : 3.8),
-          life: 1.0,
-          maxLife: 0.65 + Math.random() * 0.45,
-          glow: isDashing ? '#00e5ff' : (m.isPlayer ? '#00e5ff' : '#ab47bc'),
-        });
-      }
+    if (spd <= 15 && !m.isAttacking && !isDashing) {
+      this.#wakeAccums.delete(m.id);
+      return;
     }
+
+    // Distance-based emission: wake segments keep consistent spacing regardless
+    // of frame rate (the analog of snake body segment spacing here).
+    let accum = (this.#wakeAccums.get(m.id) || 0) + spd * dt;
+    const spacing = 16; // arena px between wake segments
+    const maxEmitPerTick = 6;
+    let emitted = 0;
+    const tailDist = m.radius * 1.1;
+
+    while (accum >= spacing && emitted < maxEmitPerTick) {
+      accum -= spacing;
+      emitted++;
+      const jitter = (Math.random() - 0.5) * (isDashing ? 24 : 14);
+      const bx = renderX - Math.cos(m.facing) * tailDist + jitter;
+      const by = renderY - Math.sin(m.facing) * tailDist + jitter;
+      const wakeSpeed = (isDashing ? 60 : 25) + Math.random() * 35;
+
+      this.wakeBubbles.push({
+        x: bx,
+        y: by,
+        vx: (Math.random() - 0.5) * (isDashing ? 40 : 20) - Math.cos(m.facing) * (isDashing ? 35 : 15),
+        vy: -wakeSpeed,
+        r: (isDashing ? 3.5 : 2.2) + Math.random() * (isDashing ? 5.5 : 3.8),
+        life: 1.0,
+        maxLife: 0.65 + Math.random() * 0.45,
+        glow: isDashing ? '#00e5ff' : (m.isPlayer ? '#00e5ff' : '#ab47bc'),
+      });
+    }
+
+    this.#wakeAccums.set(m.id, accum);
   }
 
   updateAndDrawWakeBubbles(ctx, dt) {
@@ -369,6 +443,8 @@ export class ArenaView {
 
   drawFishParticles(ctx, time) {
     for (const fish of this.arena.pearls) {
+      if (!this.#isVisible(fish.x, fish.y, fish.radius || 24)) continue;
+
       ctx.save();
       ctx.translate(fish.x, fish.y);
 
@@ -954,9 +1030,9 @@ export class ArenaView {
     this.drawFishParticles(ctx, performance.now() * 0.001);
   }
 
-  drawMermaid(ctx, m) {
+  drawMermaid(ctx, m, renderX = m.x, renderY = m.y) {
     ctx.save();
-    ctx.translate(m.x, m.y);
+    ctx.translate(renderX, renderY);
 
     const isHit = this.hitFlashes.get(m.id) > performance.now();
 
@@ -1027,7 +1103,7 @@ export class ArenaView {
 
     ctx.restore();
 
-    this.drawOverheadBar(ctx, m, spriteHeight);
+    this.drawOverheadBar(ctx, m, spriteHeight, renderX, renderY);
   }
 
   drawProceduralMermaid(ctx, m, isHit) {
@@ -1065,12 +1141,12 @@ export class ArenaView {
     ctx.restore();
   }
 
-  drawOverheadBar(ctx, m, spriteHeight = 185) {
+  drawOverheadBar(ctx, m, spriteHeight = 185, x = m.x, y = m.y) {
     ctx.save();
     const barWidth = Math.max(64, m.radius * 1.8);
     const barHeight = 7;
 
-    const headTop = m.y - (spriteHeight * 0.52);
+    const headTop = y - (spriteHeight * 0.52);
     const barY = headTop - 18;
 
     ctx.font = 'bold 13px "Segoe UI", sans-serif';
@@ -1078,37 +1154,37 @@ export class ArenaView {
     ctx.fillStyle = m.isPlayer ? '#00e5ff' : (m.isRemote ? '#e1bee7' : '#e0f7fa');
     ctx.shadowColor = '#000000';
     ctx.shadowBlur = 5;
-    ctx.fillText(`${m.name} [Lv.${m.power}]`, m.x, barY - 6);
+    ctx.fillText(`${m.name} [Lv.${m.power}]`, x, barY - 6);
 
     ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
     if (ctx.roundRect) {
       ctx.beginPath();
-      ctx.roundRect(m.x - barWidth / 2, barY, barWidth, barHeight, 3);
+      ctx.roundRect(x - barWidth / 2, barY, barWidth, barHeight, 3);
       ctx.fill();
     } else {
-      ctx.fillRect(m.x - barWidth / 2, barY, barWidth, barHeight);
+      ctx.fillRect(x - barWidth / 2, barY, barWidth, barHeight);
     }
 
     const healthPercent = Math.max(0, m.health / m.maxHealth);
     ctx.fillStyle = healthPercent > 0.5 ? '#00e676' : (healthPercent > 0.25 ? '#ffea00' : '#ff1744');
     if (ctx.roundRect) {
       ctx.beginPath();
-      ctx.roundRect(m.x - barWidth / 2, barY, barWidth * healthPercent, barHeight, 3);
+      ctx.roundRect(x - barWidth / 2, barY, barWidth * healthPercent, barHeight, 3);
       ctx.fill();
     } else {
-      ctx.fillRect(m.x - barWidth / 2, barY, barWidth * healthPercent, barHeight);
+      ctx.fillRect(x - barWidth / 2, barY, barWidth * healthPercent, barHeight);
     }
 
     if (m.isPlayer) {
       const boostY = barY + barHeight + 3;
       const boostH = 3;
       ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
-      ctx.fillRect(m.x - barWidth / 2, boostY, barWidth, boostH);
+      ctx.fillRect(x - barWidth / 2, boostY, barWidth, boostH);
 
       const isReady = (m.dashCooldown || 0) <= 0;
       const boostPct = isReady ? 1.0 : Math.max(0, 1 - (m.dashCooldown / (m.maxDashCooldown || 2500)));
       ctx.fillStyle = isReady ? '#00e5ff' : '#0288d1';
-      ctx.fillRect(m.x - barWidth / 2, boostY, barWidth * boostPct, boostH);
+      ctx.fillRect(x - barWidth / 2, boostY, barWidth * boostPct, boostH);
     }
 
     ctx.restore();
@@ -1118,8 +1194,8 @@ export class ArenaView {
     const now = performance.now();
     for (let i = this.damageTexts.length - 1; i >= 0; i--) {
       const dtObj = this.damageTexts[i];
-      dtObj.life -= 0.02;
-      dtObj.y -= 0.6;
+      dtObj.life -= dt / 0.85; // 0.85 s lifetime (frame-rate independent)
+      dtObj.y -= 36 * dt;      // 36 px/s upward (frame-rate independent)
 
       if (dtObj.life <= 0) {
         this.damageTexts.splice(i, 1);

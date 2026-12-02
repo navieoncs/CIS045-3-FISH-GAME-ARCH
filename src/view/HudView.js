@@ -6,6 +6,9 @@
 import { Events } from '../core/Events.js';
 
 export class HudView {
+  // Throttle accumulator for boost cooldown text (was a 100 ms setInterval).
+  #boostAccum = 0;
+
   constructor(container, arena, gameModel, eventBus) {
     this.container = container;
     this.arena = arena;
@@ -88,6 +91,7 @@ export class HudView {
     this.btnExit.addEventListener('click', () => {
       this.bus.emit('game:exit');
     });
+
   }
 
   #bindEvents() {
@@ -182,15 +186,34 @@ export class HudView {
     this.scoreVal.textContent = this.gameModel.score.toLocaleString();
     this.killsVal.textContent = this.gameModel.kills;
 
-    if (this.boostInterval) clearInterval(this.boostInterval);
-    this.boostInterval = setInterval(() => this.updateBoost(), 100);
+    this.updateBoost();
   }
 
   hide() {
     this.element.classList.add('hidden');
-    if (this.boostInterval) {
-      clearInterval(this.boostInterval);
-      this.boostInterval = null;
+  }
+
+  /**
+   * Called once per render frame by GameController. Boost text is refreshed at
+   * most every 100 ms (replaces the previous setInterval).
+   */
+  update(dt) {
+    if (!this.arena.player || !this.dashText) return;
+    this.#boostAccum = (this.#boostAccum || 0) + dt;
+    if (this.#boostAccum < 0.1) return;
+    this.#boostAccum = 0;
+    this.updateBoost();
+  }
+
+  updateBoost() {
+    if (!this.arena.player || !this.dashText) return;
+    const cd = this.arena.player.dashCooldown || 0;
+    if (cd <= 0) {
+      this.dashText.textContent = 'READY';
+      this.dashText.style.color = '#00e5ff';
+    } else {
+      this.dashText.textContent = `${(cd / 1000).toFixed(1)}s`;
+      this.dashText.style.color = '#80deea';
     }
   }
 }

@@ -52,11 +52,18 @@ const gameModel = new GameModel(bus);
 const canvas = document.getElementById('game-canvas');
 const inputController = new InputController(bus, canvas, arena);
 
+// Views are constructed here so GameController can drive a single rAF loop.
+const arenaView = new ArenaView(canvas, arena, bus);
+const hudView = new HudView(document.body, arena, gameModel, bus);
+const puzzleView = new PuzzleView(document.body, bus);
+
 const gameController = new GameController({
   eventBus: bus,
   arena,
   gameModel,
   inputController,
+  arenaView,
+  hudView,
   roomService,
 });
 
@@ -67,10 +74,6 @@ const respawnController = new RespawnController({
   arena,
   playerStore,
 });
-
-const arenaView = new ArenaView(canvas, arena, bus);
-const hudView = new HudView(document.body, arena, gameModel, bus);
-const puzzleView = new PuzzleView(document.body, bus);
 
 initParallax();
 initAuth(authService, playerStore);

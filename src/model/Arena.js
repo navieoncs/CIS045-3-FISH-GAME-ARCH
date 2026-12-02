@@ -8,6 +8,11 @@ import { Events } from '../core/Events.js';
 import { Mermaid } from './Mermaid.js';
 import { AiBrain } from './AiBrain.js';
 
+// Remote entity interpolation configuration (see config.js).
+const REMOTE_INTERPOLATION_DELAY_MS = CONFIG.REMOTE_INTERPOLATION_DELAY_MS ?? 80; // render behind live
+const REMOTE_SNAPSHOT_BUFFER_MS = CONFIG.REMOTE_SNAPSHOT_BUFFER_MS ?? 200;        // snapshot retention
+const REMOTE_MAX_SNAPSHOTS = 24;                                                    // per-remote buffer cap
+
 export class Arena {
   constructor(eventBus) {
     this.bus = eventBus;
@@ -16,12 +21,18 @@ export class Arena {
 
     this.player = null;
     this.remotePlayers = new Map();
+    // Snapshot buffer for entity interpolation: uid -> [{t, x, y, facing}], newest last.
+    this.remoteSnapshots = new Map();
     this.aiMermaids = [];
     this.pearls = [];
     this.nextEntityId = 1;
     this.isFriendlyBattle = false;
 
     this.slashHitsThisSwing = new Set();
+
+    // Reused working array for entity iteration. Returned array must not be
+    // retained by callers beyond synchronous use; it is overwritten each call.
+    this._allMermaids = [];
   }
 
   init(playerName = 'Player', power = (CONFIG.PLAYER_START_POWER || 1), isFriendlyBattle = false, playerId = 'player-local', isHost = false) {
@@ -134,7 +145,8 @@ export class Arena {
   }
 
   getAllMermaids() {
-    const list = [];
+    const list = this._allMermaids;
+    list.length = 0;
     if (this.player) list.push(this.player);
     for (const remote of this.remotePlayers.values()) list.push(remote);
     for (const ai of this.aiMermaids) list.push(ai.mermaid);
@@ -151,26 +163,14 @@ export class Arena {
       this.player.step(dt);
     }
 
+    const now = performance.now();
     for (const remote of this.remotePlayers.values()) {
       remote.step(dt);
-      if (typeof remote.targetX === 'number' && typeof remote.targetY === 'number') {
-        const factor = 1 - Math.exp(-25 * dt);
-        const prevX = remote.x;
-        const prevY = remote.y;
-        remote.x += (remote.targetX - remote.x) * factor;
-        remote.y += (remote.targetY - remote.y) * factor;
-        if (dt > 0) {
-          remote.vx = (remote.x - prevX) / dt;
-          remote.vy = (remote.y - prevY) / dt;
-        }
-      }
-      if (typeof remote.targetFacing === 'number') {
-        let diff = remote.targetFacing - remote.facing;
-        while (diff > Math.PI) diff -= Math.PI * 2;
-        while (diff < -Math.PI) diff += Math.PI * 2;
-        const factor = 1 - Math.exp(-25 * dt);
-        remote.facing += diff * factor;
-      }
+      // Entity interpolation: render remote mermaids ~REMOTE_INTERPOLATION_DELAY_MS
+      // behind live snapshot updates so they glide between server ticks instead
+      // of snapping or stuttering. Falls back to target smoothing when no
+      // snapshot history exists yet (e.g. just-joined remote).
+      this.#interpolateRemote(remote, dt, now);
     }
 
     for (const { mermaid, brain } of this.aiMermaids) {
@@ -400,11 +400,80 @@ export class Arena {
     }
   }
 
+  #lerpAngle(a, b, s) {
+    let diff = b - a;
+    while (diff > Math.PI) diff -= Math.PI * 2;
+    while (diff < -Math.PI) diff += Math.PI * 2;
+    return a + diff * s;
+  }
+
+  #interpolateRemote(remote, dt, now) {
+    const snaps = this.remoteSnapshots.get(remote.id);
+    const renderTime = now - REMOTE_INTERPOLATION_DELAY_MS;
+
+    if (!snaps || snaps.length === 0) {
+      // Fallback: smooth-track the latest target (no snapshot history yet).
+      if (typeof remote.targetX === 'number' && typeof remote.targetY === 'number') {
+        const factor = 1 - Math.exp(-25 * dt);
+        const prevX = remote.x;
+        const prevY = remote.y;
+        remote.x += (remote.targetX - remote.x) * factor;
+        remote.y += (remote.targetY - remote.y) * factor;
+        if (dt > 0) {
+          remote.vx = (remote.x - prevX) / dt;
+          remote.vy = (remote.y - prevY) / dt;
+        }
+      }
+      if (typeof remote.targetFacing === 'number') {
+        let diff = remote.targetFacing - remote.facing;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        const factor = 1 - Math.exp(-25 * dt);
+        remote.facing += diff * factor;
+      }
+      return;
+    }
+
+    // Find the snapshot segment bracketing the render time.
+    let idx = -1;
+    for (let i = 0; i < snaps.length - 1; i++) {
+      if (snaps[i].t <= renderTime && renderTime <= snaps[i + 1].t) {
+        idx = i;
+        break;
+      }
+    }
+
+    if (idx >= 0) {
+      const a = snaps[idx];
+      const b = snaps[idx + 1];
+      const span = b.t - a.t;
+      const s = span > 0 ? (renderTime - a.t) / span : 0;
+      remote.x = a.x + (b.x - a.x) * s;
+      remote.y = a.y + (b.y - a.y) * s;
+      remote.facing = this.#lerpAngle(a.facing ?? remote.facing, b.facing ?? remote.facing, s);
+    } else if (renderTime > snaps[snaps.length - 1].t) {
+      // Ahead of the latest snapshot: hold the latest known state (no extrapolation overshoot).
+      const latest = snaps[snaps.length - 1];
+      remote.x = latest.x;
+      remote.y = latest.y;
+      if (typeof latest.facing === 'number') remote.facing = latest.facing;
+    } else {
+      // Behind the earliest snapshot: snap to the earliest known state.
+      const earliest = snaps[0];
+      remote.x = earliest.x;
+      remote.y = earliest.y;
+      if (typeof earliest.facing === 'number') remote.facing = earliest.facing;
+    }
+    remote.vx = 0;
+    remote.vy = 0;
+  }
+
   syncRemotePlayer(uid, data) {
     if (!uid || !data) return;
     if (this.player && this.player.id === uid) return;
     if (data._removed) {
       this.removeRemotePlayer(uid);
+      this.remoteSnapshots.delete(uid);
       return;
     }
 
@@ -427,18 +496,34 @@ export class Arena {
 
     if (typeof data.skinIndex === 'number') remote.skinIndex = data.skinIndex;
 
-    if (typeof data.x === 'number') {
-      remote.targetX = data.x;
-      if (Math.hypot(data.x - remote.x, (data.y ?? remote.y) - remote.y) > 250) {
+    if (typeof data.x === 'number' && typeof data.y === 'number') {
+      const now = performance.now();
+      const snaps = this.remoteSnapshots.get(uid) || [];
+      const jumped = snaps.length === 0 || Math.hypot(data.x - remote.x, data.y - remote.y) > 250;
+      if (jumped) {
+        // Large correction: snap immediately and reset the snapshot buffer.
         remote.x = data.x;
-      }
-    }
-    if (typeof data.y === 'number') {
-      remote.targetY = data.y;
-      if (Math.hypot((data.x ?? remote.x) - remote.x, data.y - remote.y) > 250) {
         remote.y = data.y;
+        snaps.length = 0;
       }
+      if (typeof data.facing === 'number') remote.facing = data.facing;
+
+      // Record the authoritative snapshot for client-side interpolation.
+      snaps.push({
+        t: now,
+        x: data.x,
+        y: data.y,
+        facing: typeof data.facing === 'number' ? data.facing : remote.facing,
+      });
+      const cutoff = now - REMOTE_SNAPSHOT_BUFFER_MS;
+      while (snaps.length > 0 && snaps[0].t < cutoff) snaps.shift();
+      if (snaps.length > REMOTE_MAX_SNAPSHOTS) snaps.shift();
+      this.remoteSnapshots.set(uid, snaps);
     }
+
+    // Keep target fields for the no-history fallback path.
+    if (typeof data.x === 'number') remote.targetX = data.x;
+    if (typeof data.y === 'number') remote.targetY = data.y;
     if (typeof data.facing === 'number') remote.targetFacing = data.facing;
     if (typeof data.health === 'number') remote.health = data.health;
     if (typeof data.maxHealth === 'number') remote.maxHealth = data.maxHealth;

@@ -16,6 +16,10 @@ export class InputController {
     this.hasMouse = false;
     this.facingAngle = 0;
     this.isAttached = false;
+    // Latest normalized move, updated on mouse move and consumed once per logic
+    // tick by GameController (#applyContinuousInput). Decouples input from the
+    // DOM mousemove frequency while keeping control instant (client-side prediction).
+    this.lastMove = null;
 
     this.#bindListeners();
   }
@@ -90,11 +94,13 @@ export class InputController {
       vy = (dy / dist) * speedFactor;
     }
 
-    this.bus.emit(Events.INPUT_MOVE, {
+    // Cache instead of emitting: GameController consumes lastMove once per logic tick.
+    this.lastMove = {
       vx,
       vy,
       facing: this.facingAngle,
-    });
+    };
+    return this.lastMove;
   }
 
   attach() {

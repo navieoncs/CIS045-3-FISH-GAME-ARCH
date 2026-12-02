@@ -41,4 +41,24 @@ export const CONFIG = Object.freeze({
   DAMAGE_SCALE_PER_POWER: 0,
   NETWORK_SYNC_HZ: 60,
   NETWORK_SYNC_INTERVAL_MS: 1000 / 60,
+
+  // --- Frame-rate decoupling (see GameController / ArenaView / Arena) ---
+  // Fixed logic timestep (Hz): simulation runs at a steady rate independent of
+  // the monitor refresh / render frame rate.
+  LOGIC_TICK_HZ: 60,
+  // Maximum fixed-tick catch-up iterations per frame (prevents spiral of death).
+  MAX_LOGIC_SUB_STEPS: 5,
+  // Maximum simulation dt passed to the renderer (clamps tab-switch spikes).
+  RENDER_MAX_DT: 0.1,
+
+  // Network publish interval (ms), decoupled from the render rate.
+  NETWORK_SEND_INTERVAL_MS: 1000 / 60,
+
+  // Remote entity interpolation: render remote snakes ~80ms behind live
+  // snapshots, keeping a 200ms snapshot buffer for re-interpolation.
+  REMOTE_INTERPOLATION_DELAY_MS: 80,
+  REMOTE_SNAPSHOT_BUFFER_MS: 200,
+
+  // Viewport culling margin (arena-space px) around the visible window.
+  VIEW_CULL_MARGIN_PX: 140,
 });

@@ -26,6 +26,7 @@ export class HybridRoomService extends RoomService {
   #isPublishingFirebase = false;
   #pendingFirebaseState = null;
   #loggedRtdbWriteError = false;
+  #lastLocalStorageWriteAt = 0;
 
   #safeUid(uid) {
     return String(uid || 'guest').replace(/[.#$\[\]\/]/g, '_');
@@ -174,15 +175,19 @@ export class HybridRoomService extends RoomService {
     const ch = this.#getChannel(roomId);
     ch?.postMessage({ type: 'state', roomId, uid, data: state });
 
-    try {
-      localStorage.setItem(`mermaid_sync_${roomId}_${uid}`, JSON.stringify({
-        type: 'state',
-        roomId,
-        uid,
-        data: state,
-        time: Date.now(),
-      }));
-    } catch (_) {}
+    const now = Date.now();
+    if (now - this.#lastLocalStorageWriteAt >= 250) {
+      this.#lastLocalStorageWriteAt = now;
+      try {
+        localStorage.setItem(`mermaid_sync_${roomId}_${uid}`, JSON.stringify({
+          type: 'state',
+          roomId,
+          uid,
+          data: state,
+          time: now,
+        }));
+      } catch (_) {}
+    }
 
     if (this.#firebaseAvailable && this.#firebaseDb) {
       this.#pendingFirebaseState = { roomId, uid, state };

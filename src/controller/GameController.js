@@ -94,37 +94,41 @@ export class GameController {
     const loop = (currentTime) => {
       if (!this.isRunning) return;
 
-      // 1. Frame time, clamped so switching tabs cannot cause huge jumps.
-      const dt = Math.min((currentTime - this.lastTime) / 1000, MAX_DT);
-      this.lastTime = currentTime;
+      try {
+        // 1. Frame time, clamped so switching tabs cannot cause huge jumps.
+        const dt = Math.min((currentTime - this.lastTime) / 1000, MAX_DT);
+        this.lastTime = currentTime;
 
-      // 2. Fixed-tick simulation: game speed is independent of render FPS.
-      this.stepAccumulator += dt;
-      let subSteps = 0;
-      while (this.stepAccumulator >= FIXED_DT && subSteps < MAX_SUB_STEPS) {
-        this.input.update?.();
-        this.#applyContinuousInput();
-        if (this.gameModel.phase === 'playing') {
-          this.arena.step(FIXED_DT);
+        // 2. Fixed-tick simulation: game speed is independent of render FPS.
+        this.stepAccumulator += dt;
+        let subSteps = 0;
+        while (this.stepAccumulator >= FIXED_DT && subSteps < MAX_SUB_STEPS) {
+          this.input.update?.();
+          this.#applyContinuousInput();
+          if (this.gameModel.phase === 'playing') {
+            this.arena.step(FIXED_DT);
+          }
+          this.stepAccumulator -= FIXED_DT;
+          subSteps++;
         }
-        this.stepAccumulator -= FIXED_DT;
-        subSteps++;
-      }
-      // Interpolation alpha in [0, 1] for sub-tick render smoothing.
-      const alpha = Math.min(1, Math.max(0, this.stepAccumulator / FIXED_DT));
+        // Interpolation alpha in [0, 1] for sub-tick render smoothing.
+        const alpha = Math.min(1, Math.max(0, this.stepAccumulator / FIXED_DT));
 
-      // 3. Network publish at a fixed rate, decoupled from the render rate.
-      if (this.currentRoomId && this.roomService) {
-        this.networkAccumulator += dt;
-        while (this.networkAccumulator >= this.networkSendInterval) {
-          this.#publishPlayerState();
-          this.networkAccumulator -= this.networkSendInterval;
+        // 3. Network publish at a fixed rate, decoupled from the render rate (no catch-up bursts).
+        if (this.currentRoomId && this.roomService) {
+          this.networkAccumulator += dt;
+          if (this.networkAccumulator >= this.networkSendInterval) {
+            this.#publishPlayerState();
+            this.networkAccumulator %= this.networkSendInterval;
+          }
         }
-      }
 
-      // 4. Variable-refresh render with sub-tick alpha; HUD throttled internally.
-      this.arenaView?.render(dt, alpha, FIXED_DT);
-      this.hudView?.update(dt);
+        // 4. Variable-refresh render with sub-tick alpha; HUD throttled internally.
+        this.arenaView?.render(dt, alpha, FIXED_DT);
+        this.hudView?.update(dt);
+      } catch (err) {
+        console.error('[GameController] Loop error:', err);
+      }
 
       this.animationFrameId = requestAnimationFrame(loop);
     };

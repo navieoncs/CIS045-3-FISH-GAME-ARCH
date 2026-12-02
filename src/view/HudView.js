@@ -96,7 +96,7 @@ export class HudView {
 
   #bindEvents() {
     this.bus.on(Events.MERMAID_DAMAGED, (p) => {
-      if (p.id === 'player-local' && this.arena.player) {
+      if ((p.id === 'player-local' || p.id === this.arena.player?.id) && this.arena.player) {
         this.updateHealth();
       }
     });
@@ -107,7 +107,7 @@ export class HudView {
     });
 
     this.bus.on(Events.MERMAID_GREW, (p) => {
-      if (p.id === 'player-local') {
+      if (p.id === 'player-local' || p.id === this.arena.player?.id) {
         this.powerText.textContent = p.power;
         this.updateHealth();
         this.addNotification(`POWER INCREASED TO LEVEL ${p.power}!`, '#00e5ff');
@@ -118,7 +118,7 @@ export class HudView {
       this.scoreVal.textContent = this.gameModel.score.toLocaleString();
       this.killsVal.textContent = this.gameModel.kills;
 
-      if (p.killerId === 'player-local') {
+      if (p.killerIsPlayer || p.killerId === 'player-local' || p.killerId === this.arena.player?.id) {
         this.addNotification(`You defeated ${p.victimName}! (+Power & Score)`, '#00e676');
       } else if (p.isPlayer) {
         this.addNotification(`You were defeated by ${p.killerName}!`, '#ff1744');

@@ -12,6 +12,8 @@ export class ArenaView {
   #stampCache = new Map();
   // Per-mermaid wake emission distance accumulators.
   #wakeAccums = new Map();
+  // Pre-rendered 1080p arena background cache to avoid re-decoding/tinting every frame.
+  #bgCache = null;
 
   constructor(canvas, arena, eventBus) {
     this.canvas = canvas;
@@ -28,6 +30,14 @@ export class ArenaView {
     this.bgLoaded = false;
     this.bgImage.onload = () => {
       this.bgLoaded = true;
+      const aWidth = CONFIG.ARENA_WIDTH || 1920;
+      const aHeight = CONFIG.ARENA_HEIGHT || 1080;
+      const cache = this.#createOffscreen(aWidth, aHeight);
+      const c = cache.getContext('2d');
+      c.drawImage(this.bgImage, 0, 0, aWidth, aHeight);
+      c.fillStyle = 'rgba(0, 15, 30, 0.1)';
+      c.fillRect(0, 0, aWidth, aHeight);
+      this.#bgCache = cache;
     };
 
     this.mermaidSkins = [];
@@ -182,7 +192,9 @@ export class ArenaView {
     ctx.translate(offsetX, offsetY);
     ctx.scale(scale, scale);
 
-    if (this.bgLoaded && this.bgImage.complete && this.bgImage.naturalWidth > 0) {
+    if (this.#bgCache) {
+      ctx.drawImage(this.#bgCache, 0, 0, aWidth, aHeight);
+    } else if (this.bgLoaded && this.bgImage.complete && this.bgImage.naturalWidth > 0) {
       ctx.drawImage(this.bgImage, 0, 0, aWidth, aHeight);
       ctx.fillStyle = 'rgba(0, 15, 30, 0.1)';
       ctx.fillRect(0, 0, aWidth, aHeight);
@@ -219,7 +231,7 @@ export class ArenaView {
 
     this.drawPopRipples(ctx, dt);
 
-    this.drawDamageTexts(ctx);
+    this.drawDamageTexts(ctx, dt);
 
     ctx.restore();
   }
@@ -272,7 +284,7 @@ export class ArenaView {
       b.x = b.baseX + Math.sin(b.wobblePhase) * b.wobbleAmp;
 
       if (b.y < -15) {
-        if (b.r >= 6) {
+        if (b.r >= 6 && this.popRipples.length < 30) {
           this.popRipples.push({
             x: b.x,
             y: 2,
@@ -312,6 +324,7 @@ export class ArenaView {
     while (accum >= spacing && emitted < maxEmitPerTick) {
       accum -= spacing;
       emitted++;
+      if (this.wakeBubbles.length >= 120) break;
       const jitter = (Math.random() - 0.5) * (isDashing ? 24 : 14);
       const bx = renderX - Math.cos(m.facing) * tailDist + jitter;
       const by = renderY - Math.sin(m.facing) * tailDist + jitter;
@@ -1190,8 +1203,7 @@ export class ArenaView {
     ctx.restore();
   }
 
-  drawDamageTexts(ctx) {
-    const now = performance.now();
+  drawDamageTexts(ctx, dt = 0.016) {
     for (let i = this.damageTexts.length - 1; i >= 0; i--) {
       const dtObj = this.damageTexts[i];
       dtObj.life -= dt / 0.85; // 0.85 s lifetime (frame-rate independent)

@@ -16,20 +16,26 @@ export class InputController {
     this.hasMouse = false;
     this.facingAngle = 0;
     this.isAttached = false;
+    this.cachedRect = null;
     // Latest normalized move, updated on mouse move and consumed once per logic
     // tick by GameController (#applyContinuousInput). Decouples input from the
     // DOM mousemove frequency while keeping control instant (client-side prediction).
-    this.lastMove = null;
+    this.lastMove = { vx: 0, vy: 0, facing: 0 };
 
     this.#bindListeners();
   }
+
+  #updateCachedRect = () => {
+    if (this.canvas) {
+      this.cachedRect = this.canvas.getBoundingClientRect();
+    }
+  };
 
   #bindListeners() {
     this.onMouseMove = (e) => {
       this.mouseX = e.clientX;
       this.mouseY = e.clientY;
       this.hasMouse = true;
-      this.update();
     };
 
     this.onMouseDown = (e) => {
@@ -64,7 +70,10 @@ export class InputController {
       return;
     }
 
-    const rect = this.canvas.getBoundingClientRect();
+    if (!this.cachedRect || this.cachedRect.width === 0 || this.cachedRect.height === 0) {
+      this.cachedRect = this.canvas.getBoundingClientRect();
+    }
+    const rect = this.cachedRect;
     if (!rect || rect.width === 0 || rect.height === 0) return;
 
     const aWidth = 1920;
@@ -94,18 +103,18 @@ export class InputController {
       vy = (dy / dist) * speedFactor;
     }
 
-    // Cache instead of emitting: GameController consumes lastMove once per logic tick.
-    this.lastMove = {
-      vx,
-      vy,
-      facing: this.facingAngle,
-    };
+    // Reuse lastMove object to avoid per-tick allocations in the main loop.
+    this.lastMove.vx = vx;
+    this.lastMove.vy = vy;
+    this.lastMove.facing = this.facingAngle;
     return this.lastMove;
   }
 
   attach() {
     if (this.isAttached) return;
     this.isAttached = true;
+    this.#updateCachedRect();
+    window.addEventListener('resize', this.#updateCachedRect);
     window.addEventListener('mousemove', this.onMouseMove);
     this.canvas.addEventListener('mousedown', this.onMouseDown);
     this.canvas.addEventListener('contextmenu', this.onContextMenu);
@@ -116,6 +125,7 @@ export class InputController {
   detach() {
     if (!this.isAttached) return;
     this.isAttached = false;
+    window.removeEventListener('resize', this.#updateCachedRect);
     window.removeEventListener('mousemove', this.onMouseMove);
     this.canvas.removeEventListener('mousedown', this.onMouseDown);
     this.canvas.removeEventListener('contextmenu', this.onContextMenu);

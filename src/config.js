@@ -15,7 +15,7 @@ export const CONFIG = Object.freeze({
     storageBucket: "anrgymermaids.firebasestorage.app",
     messagingSenderId: "853825248967",
     appId: "1:853825248967:web:9a572c437553ba2e2628e2",
-    databaseURL: "https://anrgymermaids-default-rtdb.firebaseio.com"
+    databaseURL: "https://anrgymermaids-default-rtdb.asia-southeast1.firebasedatabase.app"
   }),
   ARENA_WIDTH: 1920,
   ARENA_HEIGHT: 1080,

@@ -115,6 +115,15 @@ test('remote player synchronization updates position and adds remote mermaid', (
   assert.equal(friend.name, 'Tidal Blade');
   assert.equal(friend.isRemote, true);
   assert.equal(arena.getAllMermaids().length, 2);
+
+  arena.syncRemotePlayer('friend-2', { name: 'Coral Fang', x: 500, y: 400 });
+  arena.syncRemotePlayer('friend-3', { name: 'Deep Siren', x: 900, y: 700 });
+  assert.equal(arena.remotePlayers.size, 3);
+  assert.equal(arena.getAllMermaids().length, 4);
+
+  arena.syncRemotePlayer('friend-2', { _removed: true });
+  assert.equal(arena.remotePlayers.size, 2);
+  assert.equal(arena.getAllMermaids().length, 3);
 });
 
 test('bumping or hitting an enemy mermaid automatically triggers attack and deals damage on contact', () => {

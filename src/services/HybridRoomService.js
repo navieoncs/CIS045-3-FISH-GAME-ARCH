@@ -242,6 +242,8 @@ export class HybridRoomService extends RoomService {
         if (msg && msg.roomId === roomId && msg.uid !== myUid) {
           if (msg.type === 'state' || msg.type === 'player:joined') {
             callback(msg.uid, msg.data);
+          } else if (msg.type === 'leave') {
+            callback(msg.uid, { _removed: true });
           }
         }
       };
@@ -266,12 +268,21 @@ export class HybridRoomService extends RoomService {
       try {
         const safeRoom = this.#safeRoomId(roomId);
         const playersRef = ref(this.#firebaseDb, `rooms/${safeRoom}/players`);
+        const knownFirebaseUids = new Set();
         const fbUnsub = onValue(playersRef, (snapshot) => {
-          if (!snapshot.exists()) return;
-          const all = snapshot.val();
+          const all = snapshot.exists() ? snapshot.val() : {};
+          const currentUids = new Set();
           for (const [uid, pData] of Object.entries(all)) {
             if (uid !== mySafeUid) {
+              currentUids.add(uid);
+              knownFirebaseUids.add(uid);
               callback(uid, pData);
+            }
+          }
+          for (const prevUid of knownFirebaseUids) {
+            if (!currentUids.has(prevUid)) {
+              knownFirebaseUids.delete(prevUid);
+              callback(prevUid, { _removed: true });
             }
           }
         }, (err) => {
@@ -393,6 +404,7 @@ export class HybridRoomService extends RoomService {
 
     const ch = this.#getChannel(roomId);
     ch?.postMessage({ type: 'leave', roomId, uid });
+    try { localStorage.removeItem(`mermaid_sync_${roomId}_${uid}`); } catch (_) {}
 
     if (this.#firebaseAvailable && this.#firebaseDb) {
       try {

@@ -114,7 +114,7 @@ function launchGame(roomId = null, isHost = false) {
   }
 
   if (roomId) {
-    hudView.addNotification(`1v1 DUEL: BATTLE ROOM [${roomId}] (NO BOTS)`, '#ab47bc');
+    hudView.addNotification(`BATTLE ROOM [${roomId}] — MULTIPLAYER ARENA`, '#ab47bc');
   } else {
     hudView.addNotification('SOLO ARENA STARTED — DEFEAT MERMAIDS TO GROW!', '#00e5ff');
   }

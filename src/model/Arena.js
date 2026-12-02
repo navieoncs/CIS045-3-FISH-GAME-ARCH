@@ -27,21 +27,42 @@ export class Arena {
   init(playerName = 'Player', power = (CONFIG.PLAYER_START_POWER || 1), isFriendlyBattle = false, playerId = 'player-local', isHost = false) {
     this.isFriendlyBattle = isFriendlyBattle;
 
-    const spawnX = isFriendlyBattle
-      ? (isHost ? this.width / 2 - 200 : this.width / 2 + 200)
-      : this.width / 2;
-    const spawnFacing = isFriendlyBattle ? (isHost ? 0 : Math.PI) : 0;
+    let spawnX = this.width / 2;
+    let spawnY = this.height / 2;
+    let spawnFacing = 0;
+    let skinIndex = 0;
+
+    if (isFriendlyBattle) {
+      if (isHost) {
+        spawnX = this.width / 2 - 200;
+        spawnFacing = 0;
+        skinIndex = 0;
+      } else {
+        const pos = this.findSafeSpawnPosition(220);
+        spawnX = pos.x;
+        spawnY = pos.y;
+        spawnFacing = Math.atan2(this.height / 2 - spawnY, this.width / 2 - spawnX);
+        let hash = 0;
+        for (let i = 0; i < String(playerId).length; i++) {
+          hash = ((hash << 5) - hash + String(playerId).charCodeAt(i)) | 0;
+        }
+        skinIndex = (Math.abs(hash) % 6) + 1;
+      }
+    }
 
     this.player = new Mermaid({
       id: playerId,
       name: playerName,
       x: spawnX,
-      y: this.height / 2,
+      y: spawnY,
       facing: spawnFacing,
       power,
       isPlayer: true,
-      skinIndex: isFriendlyBattle ? (isHost ? 0 : 1) : 0,
+      skinIndex,
     });
+    if (isFriendlyBattle) {
+      this.player.invulnerableTimer = 2.0;
+    }
 
     this.aiMermaids = [];
     this.remotePlayers.clear();
@@ -382,6 +403,10 @@ export class Arena {
   syncRemotePlayer(uid, data) {
     if (!uid || !data) return;
     if (this.player && this.player.id === uid) return;
+    if (data._removed) {
+      this.removeRemotePlayer(uid);
+      return;
+    }
 
     let remote = this.remotePlayers.get(uid);
     if (!remote) {

@@ -1,5 +1,6 @@
 # Mermaid Arena
 
+> **Live Game (Netlify):** https://angrymermaid.netlify.app/  
 > **CIS045-3 Distributed Service Architectures — Assignment 1**  
 > An underwater arena battle game built with plain HTML, CSS, and vanilla JavaScript ES modules.
 

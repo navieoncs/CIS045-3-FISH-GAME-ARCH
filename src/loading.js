@@ -129,7 +129,7 @@ export function initAuth(authService, playerStore) {
             <path d="M12 2v20M8 5v6a4 4 0 0 0 8 0V5M4 7v4a8 8 0 0 0 16 0V7"/>
           </svg>
         </div>
-        <h2>MERMAID ARENA</h2>
+        <h2>ANGRY MERMAIDS</h2>
         <p class="tagline">Underwater Combat &amp; Survival</p>
       </div>
 

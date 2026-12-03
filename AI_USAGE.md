@@ -3,7 +3,7 @@
 In accordance with the CIS045-3 assignment brief, this document (together with `@references` comments at the top of every source file) clearly identifies what was created/customized by me, what comes from external third-party software/APIs, and where generative AI was used to assist with code.
 
 ## 1. Design, Configuration & Modifications (By Me)
-- **Game Concept & Visual Assets:** Original game concept (*Angry Mermaids*), hero video (`Home Screen.mp4`), arena background (`INGAMEBACKGROUND.jpeg`), and mermaid sprite sheets (`mermaid-1..7.png`, `Mermaids (1..7).jpg`).
+- **Game Concept & Visual Assets:** Original game concept (*Angry Mermaids*), hero video (`Home Screen.mp4`), arena background (`INGAMEBACKGROUND.jpeg`), and mermaid sprite sheets (`mermaid-1..7.png`).
 - **Cloud & API Configuration (`src/config.js`):** Configured Firebase project (`anrgymermaids` — Auth, Firestore, Realtime Database), `USE_MOCKS: false`, and live Marc Conrad Fish Game API integration.
 - **Tuning, Integration & Fixes:** Tuned combat/movement parameters (`Mermaid.js`, `config.js`), tested and directed fixes for UID-based scoring (`Arena.js`, `GameModel.js`), duplicate save prevention (`main.js`), XSS-safe leaderboard DOM rendering (`loading.js`), and Firestore security rules (`firestore.rules`).
 - **Architecture Review & Video Presentation:** Reviewed all modules, verified all 34 unit tests (`tests/*.test.js`), and produced the original video walkthrough in my own voice.
@@ -41,7 +41,7 @@ In accordance with the CIS045-3 assignment brief, this document (together with `
 | `src/controller/InputController.js` | Keyboard & mouse input handler | Claude Sonnet / Gemini | Reviewed |
 | `src/controller/GameController.js` | Fixed timestep loop & multiplayer synchronizer | Claude Sonnet / Gemini | Reviewed |
 | `src/controller/RespawnController.js` | 10s countdown & Fish puzzle state machine | Claude Sonnet / Gemini | Reviewed |
-| `src/view/ArenaView.js` | Canvas renderer, 1080p fit, Mermaids.jpg character rendering, knife slash arcs, swimming fish health particles | Claude Sonnet / Gemini | Reviewed & tested |
+| `src/view/ArenaView.js` | Canvas renderer, 1080p fit, PNG character rendering, knife slash arcs, swimming fish health particles | Claude Sonnet / Gemini | Reviewed & tested |
 | `src/view/HudView.js` | Live health, power level, score, kill feed | Claude Sonnet / Gemini | Reviewed |
 | `src/view/PuzzleView.js` | 10s countdown bar and fish counting modal | Claude Sonnet / Gemini | Reviewed |
 | `src/loading.js` | Parallax hero initialization and Auth/Dashboard UI | Claude Sonnet / Gemini | Reviewed |
